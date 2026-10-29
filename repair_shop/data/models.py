@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 
 from sqlalchemy import (
     BigInteger,
@@ -33,7 +33,9 @@ class User(Base):
         CheckConstraint(
             "char_length(btrim(full_name)) BETWEEN 2 AND 100", name="users_name_length"
         ),
-        CheckConstraint("role IN ('client', 'technician', 'admin')", name="users_role_allowed"),
+        CheckConstraint(
+            "role IN ('client', 'technician', 'admin')", name="users_role_allowed"
+        ),
     )
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
@@ -43,7 +45,9 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP")
     )
-    devices: Mapped[list["Device"]] = relationship(back_populates="owner", passive_deletes="all")
+    devices: Mapped[List["Device"]] = relationship(
+        lazy="raise", back_populates="owner", passive_deletes="all"
+    )
 
 
 class Device(Base):
@@ -57,11 +61,14 @@ class Device(Base):
             "char_length(btrim(manufacturer)) BETWEEN 1 AND 80",
             name="devices_manufacturer_length",
         ),
-        CheckConstraint("char_length(btrim(model)) BETWEEN 1 AND 100", name="devices_model_length"),
+        CheckConstraint(
+            "char_length(btrim(model)) BETWEEN 1 AND 100", name="devices_model_length"
+        ),
         CheckConstraint(
             "serial_number IS NULL OR char_length(btrim(serial_number)) BETWEEN 1 AND 100",
             name="devices_serial_length",
         ),
+        Index("devices_owner_idx", "owner_id"),
     )
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
@@ -72,9 +79,9 @@ class Device(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP")
     )
-    owner: Mapped[User] = relationship(back_populates="devices")
-    orders: Mapped[list["RepairOrder"]] = relationship(
-        back_populates="device", passive_deletes="all"
+    owner: Mapped[User] = relationship(lazy="raise", back_populates="devices")
+    orders: Mapped[List["RepairOrder"]] = relationship(
+        lazy="raise", back_populates="device", passive_deletes="all"
     )
 
 
@@ -113,11 +120,17 @@ class RepairOrder(Base):
             "repairs_one_active_per_device",
             "device_id",
             unique=True,
-            postgresql_where=text("status IN ('new', 'diagnostics', 'in_progress', 'ready')"),
+            postgresql_where=text(
+                "status IN ('new', 'diagnostics', 'in_progress', 'ready')"
+            ),
         ),
+        Index("repairs_device_idx", "device_id", text("created_at DESC")),
+        Index("repairs_status_idx", "status", "created_at"),
     )
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
-    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="RESTRICT"))
+    device_id: Mapped[int] = mapped_column(
+        ForeignKey("devices.id", ondelete="RESTRICT")
+    )
     problem_description: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(16), server_default=text("'new'"))
     created_at: Mapped[datetime] = mapped_column(
@@ -126,11 +139,12 @@ class RepairOrder(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP")
     )
-    device: Mapped[Device] = relationship(back_populates="orders")
-    services: Mapped[list["OrderService"]] = relationship(
-        back_populates="order", passive_deletes="all"
+    device: Mapped[Device] = relationship(lazy="raise", back_populates="orders")
+    services: Mapped[List["OrderService"]] = relationship(
+        lazy="raise", back_populates="order", passive_deletes="all"
     )
-    history: Mapped[list["OrderStatusHistory"]] = relationship(
+    history: Mapped[List["OrderStatusHistory"]] = relationship(
+        lazy="raise",
         back_populates="order",
         passive_deletes="all",
         order_by="(OrderStatusHistory.changed_at, OrderStatusHistory.id)",
@@ -144,7 +158,10 @@ class RepairOrder(Base):
 class OrderService(Base):
     __tablename__ = "order_services"
     __table_args__ = (
-        CheckConstraint("price_kopecks_snapshot >= 0", name="order_services_price_nonnegative"),
+        CheckConstraint(
+            "price_kopecks_snapshot >= 0", name="order_services_price_nonnegative"
+        ),
+        Index("order_services_service_idx", "service_id", "order_id"),
     )
     order_id: Mapped[int] = mapped_column(
         ForeignKey("repair_orders.id", ondelete="RESTRICT"), primary_key=True
@@ -153,8 +170,10 @@ class OrderService(Base):
         ForeignKey("service_types.id", ondelete="RESTRICT"), primary_key=True
     )
     price_kopecks_snapshot: Mapped[int] = mapped_column(BigInteger)
-    order: Mapped[RepairOrder] = relationship(back_populates="services")
-    service: Mapped[ServiceType] = relationship()
+    order: Mapped[RepairOrder] = relationship(lazy="raise", back_populates="services")
+    service: Mapped[ServiceType] = relationship(
+        lazy="raise",
+    )
 
 
 class OrderStatusHistory(Base):
@@ -179,9 +198,13 @@ class OrderStatusHistory(Base):
             unique=True,
             postgresql_where=text("from_status IS NULL"),
         ),
+        Index("history_order_idx", "order_id", "changed_at", "id"),
+        Index("history_actor_idx", "actor_id"),
     )
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
-    order_id: Mapped[int] = mapped_column(ForeignKey("repair_orders.id", ondelete="RESTRICT"))
+    order_id: Mapped[int] = mapped_column(
+        ForeignKey("repair_orders.id", ondelete="RESTRICT")
+    )
     actor_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="RESTRICT"))
     from_status: Mapped[Optional[str]] = mapped_column(String(16))
     to_status: Mapped[str] = mapped_column(String(16))
@@ -189,5 +212,7 @@ class OrderStatusHistory(Base):
     changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP")
     )
-    order: Mapped[RepairOrder] = relationship(back_populates="history")
-    actor: Mapped[User] = relationship()
+    order: Mapped[RepairOrder] = relationship(lazy="raise", back_populates="history")
+    actor: Mapped[User] = relationship(
+        lazy="raise",
+    )

@@ -1,5 +1,9 @@
+# Downloaded third-party generator and its local dependencies/cache.
+tools/
 __pycache__/
 *.pyc
+reports/**/.temp_docx/
+reports/**/build/
 .venv/
 .env
 .pytest_cache/

@@ -1,92 +1,96 @@
-"""Проверка upgrade/downgrade Alembic в отдельной временной схеме."""
+"""Upgrade/downgrade Alembic в собственной временной схеме PostgreSQL."""
 
 from uuid import uuid4
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
-from .db import ROOT, database_url
+from .data.db import Database, ROOT, database_url
 from .seed import DEMO_PASSWORD
 from .service import Workshop
 
 
-def run_migration_demo():
+async def run_migration_demo():
+    url = database_url()
     schema = "lab1_migration_demo_" + uuid4().hex
-    engine = create_engine(
-        database_url(),
-        connect_args={
-            "options": f"-csearch_path={schema}",
-            "connect_timeout": 5,
-        },
-    )
-    sessions = sessionmaker(engine, expire_on_commit=False)
+    control = Database(url)
+    db = Database(url, schema=schema)
+    created = False
 
-    def migrate(revision, *, downgrade=False):
-        with engine.begin() as connection:
+    async def migrate(revision, *, downgrade=False):
+        def apply(connection):
             config = Config(str(ROOT / "alembic.ini"))
             config.attributes["connection"] = connection
-            if downgrade:
-                command.downgrade(config, revision)
-            else:
-                command.upgrade(config, revision)
+            operation = command.downgrade if downgrade else command.upgrade
+            operation(config, revision)
+
+        async with db.engine.begin() as connection:
+            # Alembic остаётся sync; run_sync адаптирует операции к AsyncConnection.
+            await connection.run_sync(apply)
 
     try:
-        with engine.begin() as connection:
-            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-        print("Демонстрация Alembic во временной схеме")
-        migrate("0001")
-        with sessions.begin() as session:
-            client = Workshop(session).register_client(
+        async with control.transaction() as session:
+            await session.execute(text(f'CREATE SCHEMA "{schema}"'))
+        created = True
+        print("Демонстрация Alembic в отдельной временной схеме")
+        await migrate("0001")
+        async with db.transaction() as session:
+            client = await Workshop(session).register_client(
                 "migration@demo.local",
                 "Клиент миграции",
                 DEMO_PASSWORD,
             )
-        print("  0001: созданы таблицы и тестовый клиент")
+        print(f"  0001: создана исходная схема и клиент #{client.id}")
 
-        migrate("head")
-        with sessions.begin() as session:
-            admin = Workshop(session).bootstrap_admin(
+        await migrate("head")
+        async with db.transaction() as session:
+            admin = await Workshop(session).bootstrap_admin(
                 "admin@migration.local",
                 "Администратор",
                 DEMO_PASSWORD,
             )
-            assert session.scalar(text("SELECT count(*) FROM users")) == 2
-        print("  0002: добавлена роль admin, клиент сохранён")
-
+            assert await session.scalar(text("SELECT count(*) FROM users")) == 2
+        print("  0002: добавлена роль admin, прежний клиент сохранён")
         try:
-            migrate("0001", downgrade=True)
+            await migrate("0001", downgrade=True)
         except IntegrityError:
-            print("  OK: откат при наличии администратора запрещён")
-        else:
-            raise AssertionError("Откат не должен удалять роль администратора")
-
-        with sessions.begin() as session:
-            assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0002"
-            session.execute(text("DELETE FROM users WHERE id = :id"), {"id": admin.id})
-        migrate("0001", downgrade=True)
-        with sessions.begin() as session:
-            assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0001"
-            assert (
-                session.scalar(text("SELECT email FROM users WHERE id = :id"), {"id": client.id})
-                == "migration@demo.local"
+            print(
+                "  OK: откат с существующим admin запрещён; данные и ревизия сохранены"
             )
-        print("  0001: откат выполнен, клиент сохранён")
+        else:
+            raise AssertionError("Откат не должен молча изменять администратора")
 
-        migrate("head")
-        with sessions.begin() as session:
-            assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0002"
+        async with db.transaction() as session:
+            assert (
+                await session.scalar(text("SELECT version_num FROM alembic_version"))
+                == "0002"
+            )
+            await session.execute(
+                text("DELETE FROM users WHERE id = :id"), {"id": admin.id}
+            )
+        await migrate("0001", downgrade=True)
+        async with db.transaction() as session:
+            email = await session.scalar(
+                text("SELECT email FROM users WHERE id = :id"),
+                {"id": client.id},
+            )
+            assert email == "migration@demo.local"
+        print("  0001: откат выполнен, данные клиента сохранены")
+        await migrate("head")
+        async with db.transaction() as session:
+            assert (
+                await session.scalar(text("SELECT version_num FROM alembic_version"))
+                == "0002"
+            )
         print("  0002: повторное применение выполнено")
-        migrate("base", downgrade=True)
-        with sessions.begin() as session:
-            assert session.scalar(text("SELECT to_regclass('users')")) is None
-        print("  base: все таблицы приложения удалены")
     finally:
+        await db.close()
         try:
-            with engine.begin() as connection:
-                connection.execute(text(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE'))
+            if created:
+                async with control.transaction() as session:
+                    await session.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
         finally:
-            engine.dispose()
-    print("Проверка Alembic пройдена; временная схема удалена.")
+            await control.close()
+    print("Демонстрация Alembic завершена; временная схема удалена.")

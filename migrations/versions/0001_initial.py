@@ -55,6 +55,7 @@ def upgrade():
 	CONSTRAINT devices_manufacturer_length CHECK (char_length(btrim(manufacturer)) BETWEEN 1 AND 80),
 	CONSTRAINT devices_serial_length CHECK (serial_number IS NULL OR char_length(btrim(serial_number)) BETWEEN 1 AND 100)
 )"""))
+    op.execute(sa.text("""CREATE INDEX devices_owner_idx ON devices (owner_id)"""))
     op.execute(sa.text("""CREATE TABLE repair_orders (
 	id BIGINT GENERATED ALWAYS AS IDENTITY,
 	device_id BIGINT NOT NULL,
@@ -68,7 +69,9 @@ def upgrade():
 	CONSTRAINT repairs_status_allowed CHECK (status IN ('new', 'diagnostics', 'in_progress', 'ready', 'completed', 'cancelled')),
 	CONSTRAINT repairs_description_length CHECK (char_length(btrim(problem_description)) BETWEEN 10 AND 3000)
 )"""))
+    op.execute(sa.text("""CREATE INDEX repairs_device_idx ON repair_orders (device_id, created_at DESC)"""))
     op.execute(sa.text("""CREATE UNIQUE INDEX repairs_one_active_per_device ON repair_orders (device_id) WHERE status IN ('new', 'diagnostics', 'in_progress', 'ready')"""))
+    op.execute(sa.text("""CREATE INDEX repairs_status_idx ON repair_orders (status, created_at)"""))
     op.execute(sa.text("""CREATE TABLE order_services (
 	order_id BIGINT NOT NULL,
 	service_id BIGINT NOT NULL,
@@ -78,6 +81,7 @@ def upgrade():
 	FOREIGN KEY(service_id) REFERENCES service_types (id) ON DELETE RESTRICT,
 	FOREIGN KEY(order_id) REFERENCES repair_orders (id) ON DELETE RESTRICT
 )"""))
+    op.execute(sa.text("""CREATE INDEX order_services_service_idx ON order_services (service_id, order_id)"""))
     op.execute(sa.text("""CREATE TABLE order_status_history (
 	id BIGINT GENERATED ALWAYS AS IDENTITY,
 	order_id BIGINT NOT NULL,
@@ -94,7 +98,9 @@ def upgrade():
 	CONSTRAINT history_from_allowed CHECK (from_status IS NULL OR from_status IN ('new', 'diagnostics', 'in_progress', 'ready', 'completed', 'cancelled')),
 	CONSTRAINT history_initial_state CHECK ((from_status IS NULL AND to_status = 'new') OR (from_status IS NOT NULL AND from_status <> to_status))
 )"""))
+    op.execute(sa.text("""CREATE INDEX history_actor_idx ON order_status_history (actor_id)"""))
     op.execute(sa.text("""CREATE UNIQUE INDEX history_one_initial_per_order ON order_status_history (order_id) WHERE from_status IS NULL"""))
+    op.execute(sa.text("""CREATE INDEX history_order_idx ON order_status_history (order_id, changed_at, id)"""))
 
 
 def downgrade():
