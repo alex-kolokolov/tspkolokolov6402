@@ -100,7 +100,8 @@ async def run_demo(db):
     estimate = await run(lambda shop: shop.calculate_estimate(c, [item.id]))
     order = await run(
         lambda shop: shop.create_order(
-            c, device.id, "Компьютер не включается после зарядки", estimate
+            c, device.id, "Компьютер не включается после зарядки", [item.id],
+            expected_total_kopecks=estimate.total_kopecks,
         )
     )
     assert order.total_kopecks == 50000 and len(order.history) == 1
@@ -121,7 +122,8 @@ async def run_demo(db):
         "вторая активная заявка запрещена",
         ConflictError,
         lambda shop: shop.create_order(
-            c, device.id, "Ещё одна неисправность компьютера", estimate
+            c, device.id, "Ещё одна неисправность компьютера", [item.id],
+            expected_total_kopecks=estimate.total_kopecks,
         ),
     )
     await expect(
@@ -139,7 +141,8 @@ async def run_demo(db):
         "устаревший расчёт отклонён",
         ConflictError,
         lambda shop: shop.create_order(
-            c, stale_device.id, "Не работает сенсорный экран телефона", estimate
+            c, stale_device.id, "Не работает сенсорный экран телефона", [item.id],
+            expected_total_kopecks=estimate.total_kopecks,
         ),
     )
     print("  Снимок цены старой заявки сохранился: 500.00 руб.")
@@ -154,10 +157,13 @@ async def run_demo(db):
             t, order.id, "diagnostics", "Начата диагностика"
         )
     )
-    fresh = await run(
-        lambda shop: shop.calculate_estimate(t, [item.id, data.service_ids[2]])
+    replacement_ids = [item.id, data.service_ids[2]]
+    fresh = await run(lambda shop: shop.calculate_estimate(t, replacement_ids))
+    updated = await run(
+        lambda shop: shop.replace_order_services(
+            t, order.id, replacement_ids, expected_total_kopecks=fresh.total_kopecks
+        )
     )
-    updated = await run(lambda shop: shop.replace_order_services(t, order.id, fresh))
     assert updated.total_kopecks == fresh.total_kopecks
     await expect(
         "клиент не редактирует заявку на диагностике",
@@ -194,7 +200,8 @@ async def run_demo(db):
     repeat_estimate = await run(lambda shop: shop.calculate_estimate(c, [item.id]))
     new_order = await run(
         lambda shop: shop.create_order(
-            c, device.id, "Повторная неисправность после ремонта", repeat_estimate
+            c, device.id, "Повторная неисправность после ремонта", [item.id],
+            expected_total_kopecks=repeat_estimate.total_kopecks,
         )
     )
     cancelled = await run(
@@ -203,7 +210,8 @@ async def run_demo(db):
     assert cancelled.status == "cancelled"
     master_order = await run(
         lambda shop: shop.create_order(
-            c, stale_device.id, "Повреждён разъём зарядки телефона", repeat_estimate
+            c, stale_device.id, "Повреждён разъём зарядки телефона", [item.id],
+            expected_total_kopecks=repeat_estimate.total_kopecks,
         )
     )
     await run(lambda shop: shop.change_status(t, master_order.id, "diagnostics"))
@@ -245,7 +253,8 @@ async def run_demo(db):
                     c,
                     parallel_device.id,
                     "Компьютер не включается после обновления",
-                    parallel_estimate,
+                    [data.service_ids[0]],
+                    expected_total_kopecks=parallel_estimate.total_kopecks,
                 )
             )
         except ConflictError:

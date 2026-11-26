@@ -7,30 +7,20 @@ from repair_shop.api.dependencies import (
     get_workshop,
 )
 from repair_shop.api.schemas.orders import (
-    EstimateRead,
     HistoryRead,
     OrderCreate,
     OrderPatch,
+    OrderPricing,
     OrderRead,
-    OrderServicesReplace,
     OrderStatus,
     OrderStatusChange,
 )
-from repair_shop.service import Estimate, EstimateLine, Workshop
+from repair_shop.service import Workshop
 
 router = APIRouter(
     prefix="/orders",
     tags=["orders"],
 )
-
-
-def _domain_estimate(data: EstimateRead) -> Estimate:
-    return Estimate(
-        tuple(
-            EstimateLine(line.service_id, line.price_kopecks, line.version)
-            for line in data.lines
-        )
-    )
 
 
 @router.get("", response_model=list[OrderRead])
@@ -57,7 +47,9 @@ async def create_order(
         actor_id,
         data.device_id,
         data.problem_description,
-        _domain_estimate(data.estimate),
+        data.service_ids,
+        expected_total_kopecks=data.expected_total_kopecks,
+        promo_code=data.promo_code,
     )
     return OrderRead.model_validate(order)
 
@@ -85,12 +77,16 @@ async def update_order(
 @router.put("/{order_id}/services", response_model=OrderRead)
 async def replace_order_services(
     order_id: Annotated[int, Path(gt=0, le=2**63 - 1)],
-    data: OrderServicesReplace,
+    data: OrderPricing,
     actor_id: int = Depends(get_actor_id),
     workshop: Workshop = Depends(get_workshop, scope="function"),
 ):
     order = await workshop.replace_order_services(
-        actor_id, order_id, _domain_estimate(data.estimate)
+        actor_id,
+        order_id,
+        data.service_ids,
+        expected_total_kopecks=data.expected_total_kopecks,
+        promo_code=data.promo_code,
     )
     return OrderRead.model_validate(order)
 

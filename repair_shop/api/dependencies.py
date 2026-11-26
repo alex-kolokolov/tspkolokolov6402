@@ -4,6 +4,7 @@ import jwt
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from repair_shop.api.pricing import PricingClient
 from repair_shop.api.schemas.users import UserRead
 from repair_shop.api.security import decode_access_token
 from repair_shop.api.settings import AuthSettings
@@ -16,8 +17,9 @@ bearer = HTTPBearer(auto_error=False, bearerFormat="JWT")
 
 async def get_workshop(request: Request) -> AsyncIterator[Workshop]:
     database: Database = request.app.state.database
+    pricing: PricingClient = request.app.state.pricing
     async with database.transaction() as session:
-        yield Workshop(session)
+        yield Workshop(session, price_estimate=pricing.calculate)
 
 
 async def get_auth_settings(request: Request) -> AuthSettings:

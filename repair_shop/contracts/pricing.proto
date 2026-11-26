@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package repair_shop.pricing.v1;
+
+service PricingService {
+  rpc CalculateEstimate(CalculateEstimateRequest) returns (CalculateEstimateResponse);
+}
+
+message CalculateEstimateRequest {
+  repeated EstimateLine lines = 1;
+  PromoRule promo = 2;
+}
+
+message PromoRule {
+  // Active rule loaded by the API from the promo code catalog.
+  string code = 1;
+  int32 discount_percent = 2;
+}
+
+message EstimateLine {
+  int64 service_id = 1;
+  int64 price_kopecks = 2;
+  int64 version = 3;
+}
+
+message CalculateEstimateResponse {
+  repeated EstimateLine lines = 1;
+  int64 total_kopecks = 2;
+  int64 subtotal_kopecks = 3;
+  int64 discount_kopecks = 4;
+  optional string promo_code = 5;
+}

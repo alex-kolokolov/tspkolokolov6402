@@ -68,11 +68,14 @@ async def seed_demo(session):
         .limit(1)
     )
     if order is None:
-        estimate = await shop.calculate_estimate(
-            client.id, [item.id for item in services[:2]]
-        )
+        service_ids = [item.id for item in services[:2]]
+        estimate = await shop.calculate_estimate(client.id, service_ids)
         order = await shop.create_order(
-            client.id, device.id, "После падения не работает экран телефона", estimate
+            client.id,
+            device.id,
+            "После падения не работает экран телефона",
+            service_ids,
+            expected_total_kopecks=estimate.total_kopecks,
         )
     return DemoData(
         admin.id,

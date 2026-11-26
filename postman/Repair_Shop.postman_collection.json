@@ -2,7 +2,7 @@
   "info": {
     "name": "Repair Shop — повторяемая демонстрация ЛР 2",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Ручной сценарий: отправляйте 20 запросов по порядку. В выбранной учебной БД один раз выполните миграции (python -m alembic upgrade head) и заполнение (python -m repair_shop seed). Запустите одно приложение: python -m uvicorn repair_shop.api.app:app --port 8000 (на Windows дополнительно --loop repair_shop.runtime:event_loop_factory). Импортируйте коллекцию и настройте её переменные base_url, client_email, client_password, master_email и master_password. Отдельное окружение Postman не требуется. Постоянные клиент, мастер и каталог подготавливаются один раз. Каждый прогон сохраняет новое устройство, завершённую заявку и историю. Никакой очистки БД. Скрипты только передают JWT, ID и расчёт между запросами; pm.test отсутствуют. Пароли по умолчанию — публичные учебные из seed, замените их для собственных учётных записей. Последние три запроса специально возвращают 401, 403 и 422. Для нового прогона начните с запроса 01 (вход клиента)."
+    "description": "Ручной сценарий: отправляйте 20 запросов по порядку. В выбранной учебной БД один раз выполните миграции (python -m alembic upgrade head) и заполнение (python -m repair_shop seed). Запустите FastAPI и Pricing Service по README. Импортируйте коллекцию и настройте её переменные base_url, client_email, client_password, master_email и master_password. Отдельное окружение Postman не требуется. Постоянные клиент, мастер и каталог подготавливаются один раз. Каждый прогон сохраняет новое устройство, завершённую заявку и историю. Никакой очистки БД. Скрипты только передают JWT, ID и итоговую сумму между запросами; pm.test отсутствуют. Пароли по умолчанию — публичные учебные из seed, замените их для собственных учётных записей. Последние три запроса специально возвращают 401, 403 и 422. Для нового прогона начните с запроса 01 (вход клиента)."
   },
   "variable": [
     {
@@ -51,7 +51,7 @@
       "type": "string"
     },
     {
-      "key": "estimate_json",
+      "key": "expected_total_kopecks",
       "value": "",
       "type": "string"
     },
@@ -114,9 +114,9 @@
                   "if (pm.response.code !== 200) {",
                   "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
                   "}",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('client_token', data.access_token);",
-                  "for (const key of ['service_id', 'device_id', 'estimate_json', 'order_id']) pm.collectionVariables.unset(key);"
+                  "const parsedResponse = pm.response.json();",
+                  "pm.collectionVariables.set('client_token', parsedResponse.access_token);",
+                  "for (const key of ['service_id', 'device_id', 'expected_total_kopecks', 'order_id']) pm.collectionVariables.unset(key);"
                 ]
               }
             }
@@ -170,8 +170,8 @@
                   "if (pm.response.code !== 200) {",
                   "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
                   "}",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('master_token', data.access_token);"
+                  "const parsedResponse = pm.response.json();",
+                  "pm.collectionVariables.set('master_token', parsedResponse.access_token);"
                 ]
               }
             }
@@ -241,9 +241,9 @@
                   "if (pm.response.code !== 200) {",
                   "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
                   "}",
-                  "const data = pm.response.json();",
-                  "if (!Array.isArray(data) || data.length === 0) throw new Error('Нужна хотя бы одна активная услуга: подготовьте каталог один раз.');",
-                  "pm.collectionVariables.set('service_id', data[0].id);"
+                  "const parsedResponse = pm.response.json();",
+                  "if (!Array.isArray(parsedResponse) || parsedResponse.length === 0) throw new Error('Нужна хотя бы одна активная услуга: подготовьте каталог один раз.');",
+                  "pm.collectionVariables.set('service_id', parsedResponse[0].id);"
                 ]
               }
             }
@@ -295,8 +295,8 @@
                   "if (pm.response.code !== 201) {",
                   "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
                   "}",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('device_id', data.id);"
+                  "const parsedResponse = pm.response.json();",
+                  "pm.collectionVariables.set('device_id', parsedResponse.id);"
                 ]
               }
             }
@@ -369,10 +369,10 @@
     },
     {
       "name": "03. Расчёт и новая заявка",
-      "description": "ID и расчёт подставляются из ответов предыдущих шагов. Не вводите ID вручную.",
+      "description": "ID и ожидаемый итог подставляются из ответов предыдущих шагов.",
       "item": [
         {
-          "name": "08. Рассчитать стоимость — сохранить расчёт",
+          "name": "08. Рассчитать стоимость — сохранить итог",
           "request": {
             "method": "POST",
             "header": [
@@ -454,7 +454,7 @@
                 }
               ],
               "cookie": [],
-              "body": "{\n  \"lines\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks\": 50000,\n      \"version\": 1\n    }\n  ],\n  \"total_kopecks\": 50000\n}"
+              "body": "{\n  \"lines\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks\": 50000,\n      \"version\": 1\n    }\n  ],\n  \"total_kopecks\": 50000,\n  \"subtotal_kopecks\": 50000,\n  \"promo_code\": null,\n  \"discount_kopecks\": 0\n}"
             }
           ],
           "event": [
@@ -466,8 +466,8 @@
                   "if (pm.response.code !== 200) {",
                   "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
                   "}",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('estimate_json', JSON.stringify(data));"
+                  "const parsedResponse = pm.response.json();",
+                  "pm.collectionVariables.set('expected_total_kopecks', parsedResponse.total_kopecks);"
                 ]
               }
             }
@@ -488,7 +488,7 @@
               }
             ],
             "url": "{{base_url}}/orders",
-            "description": "Использует ID устройства и расчёт из текущего прогона. Если цена успела измениться и получен 409, повторите расчёт и создание заявки.",
+            "description": "Использует ID устройства и услуги и итог предыдущего расчёта. При изменении итога повторите расчёт и создание заявки.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -501,7 +501,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"device_id\": {{device_id}},\n  \"problem_description\": \"Телефон не включается после зарядки\",\n  \"estimate\": {{estimate_json}}\n}",
+              "raw": "{\n  \"device_id\": {{device_id}},\n  \"problem_description\": \"Телефон не включается после зарядки\",\n  \"service_ids\": [{{service_id}}],\n  \"expected_total_kopecks\": {{expected_total_kopecks}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -519,8 +519,8 @@
                   "if (pm.response.code !== 201) {",
                   "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
                   "}",
-                  "const data = pm.response.json();",
-                  "pm.collectionVariables.set('order_id', data.id);"
+                  "const parsedResponse = pm.response.json();",
+                  "pm.collectionVariables.set('order_id', parsedResponse.id);"
                 ]
               }
             }

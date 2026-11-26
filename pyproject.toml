@@ -14,3 +14,6 @@ dependencies = {file = ["requirements.txt"]}
 
 [tool.setuptools.packages.find]
 include = ["repair_shop*"]
+
+[tool.setuptools.package-data]
+"repair_shop.contracts" = ["*.proto"]

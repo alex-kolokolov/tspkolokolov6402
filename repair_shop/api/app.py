@@ -1,15 +1,19 @@
 from contextlib import asynccontextmanager
+
+import grpc
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
+from repair_shop.api.pricing import PricingClient
 from repair_shop.api.routers.auth import router as auth_router
 from repair_shop.api.routers.devices import router as devices_router
 from repair_shop.api.routers.services import router as services_router
 from repair_shop.api.routers.users import router as users_router
 from repair_shop.api.routers.estimates import router as estimates_router
 from repair_shop.api.routers.orders import router as orders_router
+from repair_shop.api.routers.promos import router as promos_router
 from repair_shop.data.db import Database, ROOT
 from repair_shop.api.settings import AuthSettings
 from repair_shop.errors import (
@@ -18,6 +22,7 @@ from repair_shop.errors import (
     PermissionDenied,
     ValidationError,
 )
+from repair_shop.contracts import grpc_address
 
 
 @asynccontextmanager
@@ -27,7 +32,9 @@ async def lifespan(app: FastAPI):
     database = Database()
     app.state.database = database
     try:
-        yield
+        async with grpc.aio.insecure_channel(grpc_address()) as pricing_channel:
+            app.state.pricing = PricingClient(pricing_channel)
+            yield
     finally:
         await database.close()
 
@@ -39,6 +46,7 @@ app.include_router(devices_router)
 app.include_router(services_router)
 app.include_router(estimates_router)
 app.include_router(orders_router)
+app.include_router(promos_router)
 
 
 @app.exception_handler(ConflictError)

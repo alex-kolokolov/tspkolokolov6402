@@ -1,10 +1,19 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+)
+
+from repair_shop.api.schemas.promos import PromoCode
+from repair_shop.contracts.pricing import MAX_ESTIMATE_SERVICES
 
 PositiveID = Annotated[int, Field(gt=0, le=2**63 - 1, strict=True)]
 Money = Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]
+TotalMoney = Annotated[int, Field(ge=0, strict=True)]
 OrderStatus = Literal[
     "new", "diagnostics", "in_progress", "ready", "completed", "cancelled"
 ]
@@ -13,7 +22,8 @@ OrderStatus = Literal[
 class EstimateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    service_ids: list[PositiveID] = Field(min_length=1, max_length=100)
+    service_ids: list[PositiveID] = Field(min_length=1, max_length=MAX_ESTIMATE_SERVICES)
+    promo_code: PromoCode | None = None
 
     @field_validator("service_ids")
     @classmethod
@@ -34,37 +44,27 @@ class EstimateLine(BaseModel):
 class EstimateRead(BaseModel):
     model_config = ConfigDict(extra="forbid", from_attributes=True)
 
-    lines: list[EstimateLine] = Field(min_length=1, max_length=100)
-    total_kopecks: int = Field(ge=0, strict=True)
-
-    @model_validator(mode="after")
-    def consistent_lines(self):
-        ids = [line.service_id for line in self.lines]
-        if len(ids) != len(set(ids)):
-            raise ValueError("ID услуг в расчёте не должны повторяться.")
-        if self.total_kopecks != sum(line.price_kopecks for line in self.lines):
-            raise ValueError("Итог расчёта не совпадает с суммой строк.")
-        return self
+    lines: list[EstimateLine] = Field(min_length=1, max_length=MAX_ESTIMATE_SERVICES)
+    subtotal_kopecks: TotalMoney
+    promo_code: PromoCode | None = None
+    discount_kopecks: TotalMoney
+    total_kopecks: TotalMoney
 
 
-class OrderCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class OrderPricing(EstimateRequest):
+    expected_total_kopecks: TotalMoney
+
+
+class OrderCreate(OrderPricing):
 
     device_id: PositiveID
     problem_description: str = Field(min_length=10, max_length=3000)
-    estimate: EstimateRead
 
 
 class OrderPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     problem_description: str = Field(min_length=10, max_length=3000)
-
-
-class OrderServicesReplace(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    estimate: EstimateRead
 
 
 class OrderStatusChange(BaseModel):
@@ -91,6 +91,9 @@ class OrderRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     services: list[OrderServiceRead]
+    subtotal_kopecks: TotalMoney
+    promo_code: PromoCode | None
+    discount_kopecks: int = Field(ge=0)
     total_kopecks: int = Field(ge=0)
 
 

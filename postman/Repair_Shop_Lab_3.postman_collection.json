@@ -1,0 +1,2372 @@
+{
+  "info": {
+    "name": "Repair Shop — ЛР №3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "POST /login · клиент",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "for (const key of [\"client_token\", \"master_token\", \"admin_token\", \"promo_code\", \"service_ids\", \"first_service_id\", \"device_id\", \"second_device_id\", \"expected_total_kopecks\", \"wrong_total_kopecks\", \"revised_total_kopecks\", \"order_id\"]) pm.collectionVariables.unset(key);",
+              "const suffix = pm.variables.replaceIn(\"{{$guid}}\").replace(/-/g, \"\").slice(0, 20).toUpperCase();",
+              "pm.collectionVariables.set(\"promo_code\", \"LAB3-\" + suffix);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.collectionVariables.set(\"client_token\", pm.response.json().access_token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{client_email}}\",\n  \"password\": \"{{client_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{client_email}}\",\n  \"password\": \"{{client_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"access_token\": \"<JWT>\",\n  \"token_type\": \"bearer\",\n  \"expires_in\": 1800\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /login · мастер",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.collectionVariables.set(\"master_token\", pm.response.json().access_token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{master_email}}\",\n  \"password\": \"{{master_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{master_email}}\",\n  \"password\": \"{{master_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"access_token\": \"<JWT>\",\n  \"token_type\": \"bearer\",\n  \"expires_in\": 1800\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /login · администратор",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.collectionVariables.set(\"admin_token\", pm.response.json().access_token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/login",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "login"
+          ]
+        },
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"access_token\": \"<JWT>\",\n  \"token_type\": \"bearer\",\n  \"expires_in\": 1800\n}"
+        }
+      ]
+    },
+    {
+      "name": "GET /services · каталог",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    const services = pm.response.json();",
+              "    pm.test(\"Две услуги\", () => pm.expect(services).to.have.lengthOf(2));",
+              "    pm.collectionVariables.set(\"service_ids\", JSON.stringify(services.map(service => service.id)));",
+              "    pm.collectionVariables.set(\"first_service_id\", services[0].id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/services?limit=2",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "services"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "2"
+            }
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/services?limit=2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "services"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "[\n  {\n    \"id\": 1,\n    \"name\": \"Диагностика\",\n    \"description\": \"Проверка устройства и поиск неисправности\",\n    \"price_kopecks\": 50000,\n    \"version\": 1,\n    \"is_active\": true\n  },\n  {\n    \"id\": 2,\n    \"name\": \"Замена экрана\",\n    \"description\": \"Замена повреждённого дисплейного модуля\",\n    \"price_kopecks\": 350000,\n    \"version\": 1,\n    \"is_active\": true\n  }\n]"
+        }
+      ]
+    },
+    {
+      "name": "GET /promocodes · клиент",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/promocodes",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "promocodes"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 403",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/promocodes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promocodes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"У пользователя нет прав на эту операцию.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /promocodes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/promocodes",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "promocodes"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{promo_code}}\",\n  \"discount_percent\": {{discount_percent}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 201",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promocodes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promocodes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_percent\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_percent\": 15,\n  \"is_active\": true\n}"
+        }
+      ]
+    },
+    {
+      "name": "GET /promocodes · активный код",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/promocodes?limit=100",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "promocodes"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/promocodes?limit=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promocodes"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "[\n  {\n    \"code\": \"LAB3-218F60B39B10421C8B0B\",\n    \"discount_percent\": 15,\n    \"is_active\": true\n  },\n  {\n    \"code\": \"REPAIR10\",\n    \"discount_percent\": 10,\n    \"is_active\": true\n  }\n]"
+        }
+      ]
+    },
+    {
+      "name": "POST /promocodes · дубликат",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/promocodes",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "promocodes"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{promo_code}}\",\n  \"discount_percent\": {{discount_percent}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 409",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/promocodes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promocodes"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_percent\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"Нарушена уникальность или запись используется другими данными.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /estimates · без промокода",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    const quote = pm.response.json();",
+              "    pm.test(\"Полная стоимость\", () => pm.expect(quote.total_kopecks).to.equal(quote.subtotal_kopecks));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/estimates",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "estimates"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service_ids\": {{service_ids}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/estimates",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estimates"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_ids\": [\n    1,\n    2\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"lines\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks\": 50000,\n      \"version\": 1\n    },\n    {\n      \"service_id\": 2,\n      \"price_kopecks\": 350000,\n      \"version\": 1\n    }\n  ],\n  \"subtotal_kopecks\": 400000,\n  \"promo_code\": null,\n  \"discount_kopecks\": 0,\n  \"total_kopecks\": 400000\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /estimates · с промокодом",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    const quote = pm.response.json();",
+              "    const discount = Math.floor(quote.subtotal_kopecks * Number(pm.collectionVariables.get(\"discount_percent\")) / 100);",
+              "    pm.test(\"Размер скидки\", () => pm.expect(quote.discount_kopecks).to.equal(discount));",
+              "    pm.test(\"Итог со скидкой\", () => pm.expect(quote.total_kopecks).to.equal(quote.subtotal_kopecks - discount));",
+              "    pm.collectionVariables.set(\"expected_total_kopecks\", quote.total_kopecks);",
+              "    pm.collectionVariables.set(\"wrong_total_kopecks\", quote.total_kopecks + 1);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/estimates",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "estimates"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/estimates",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estimates"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_ids\": [\n    1,\n    2\n  ],\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"lines\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks\": 50000,\n      \"version\": 1\n    },\n    {\n      \"service_id\": 2,\n      \"price_kopecks\": 350000,\n      \"version\": 1\n    }\n  ],\n  \"subtotal_kopecks\": 400000,\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_kopecks\": 60000,\n  \"total_kopecks\": 340000\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /devices · устройство заявки",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "    pm.collectionVariables.set(\"device_id\", pm.response.json().id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/devices",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "devices"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 3\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 201",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/devices",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "devices"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 2,\n  \"owner_id\": 3,\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 3\",\n  \"serial_number\": null,\n  \"created_at\": \"2026-11-26T18:24:15.234528+04:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /devices · второе устройство",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "    pm.collectionVariables.set(\"second_device_id\", pm.response.json().id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/devices",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "devices"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 3\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 201",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/devices",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "devices"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 3,\n  \"owner_id\": 3,\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 3\",\n  \"serial_number\": null,\n  \"created_at\": \"2026-11-26T18:24:15.340557+04:00\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /orders · неверная сумма",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/orders",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"device_id\": {{device_id}},\n  \"problem_description\": \"The device does not charge\",\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{wrong_total_kopecks}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 409",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": 2,\n  \"problem_description\": \"The device does not charge\",\n  \"service_ids\": [\n    1,\n    2\n  ],\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"expected_total_kopecks\": 340001\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"Стоимость изменилась. Повторите расчёт.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /orders",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) {",
+              "    const order = pm.response.json();",
+              "    const expected = Number(pm.collectionVariables.get(\"expected_total_kopecks\"));",
+              "    pm.test(\"Итог в заявке\", () => pm.expect(order.total_kopecks).to.equal(expected));",
+              "    pm.collectionVariables.set(\"order_id\", order.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/orders",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"device_id\": {{device_id}},\n  \"problem_description\": \"The device does not charge\",\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{expected_total_kopecks}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 201",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": 2,\n  \"problem_description\": \"The device does not charge\",\n  \"service_ids\": [\n    1,\n    2\n  ],\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"expected_total_kopecks\": 340000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Created",
+          "code": 201,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 2,\n  \"device_id\": 2,\n  \"problem_description\": \"The device does not charge\",\n  \"status\": \"new\",\n  \"created_at\": \"2026-11-26T18:24:15.543570+04:00\",\n  \"updated_at\": \"2026-11-26T18:24:15.543570+04:00\",\n  \"services\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks_snapshot\": 50000\n    },\n    {\n      \"service_id\": 2,\n      \"price_kopecks_snapshot\": 350000\n    }\n  ],\n  \"subtotal_kopecks\": 400000,\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_kopecks\": 60000,\n  \"total_kopecks\": 340000\n}"
+        }
+      ]
+    },
+    {
+      "name": "GET /orders/{id}",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/orders/{{order_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "orders",
+            "{{order_id}}"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "2"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 2,\n  \"device_id\": 2,\n  \"problem_description\": \"The device does not charge\",\n  \"status\": \"new\",\n  \"created_at\": \"2026-11-26T18:24:15.543570+04:00\",\n  \"updated_at\": \"2026-11-26T18:24:15.543570+04:00\",\n  \"services\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks_snapshot\": 50000\n    },\n    {\n      \"service_id\": 2,\n      \"price_kopecks_snapshot\": 350000\n    }\n  ],\n  \"subtotal_kopecks\": 400000,\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_kopecks\": 60000,\n  \"total_kopecks\": 340000\n}"
+        }
+      ]
+    },
+    {
+      "name": "PATCH /orders/{id}/status · диагностика",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/orders/{{order_id}}/status",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "orders",
+            "{{order_id}}",
+            "status"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{master_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"to_status\": \"diagnostics\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/2/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "2",
+                "status"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{master_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to_status\": \"diagnostics\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 2,\n  \"device_id\": 2,\n  \"problem_description\": \"The device does not charge\",\n  \"status\": \"diagnostics\",\n  \"created_at\": \"2026-11-26T18:24:15.543570+04:00\",\n  \"updated_at\": \"2026-11-26T18:24:15.820175+04:00\",\n  \"services\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks_snapshot\": 50000\n    },\n    {\n      \"service_id\": 2,\n      \"price_kopecks_snapshot\": 350000\n    }\n  ],\n  \"subtotal_kopecks\": 400000,\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_kopecks\": 60000,\n  \"total_kopecks\": 340000\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /estimates · уточнение услуг",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    pm.collectionVariables.set(\"revised_total_kopecks\", pm.response.json().total_kopecks);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/estimates",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "estimates"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{master_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service_ids\": [{{first_service_id}}],\n  \"promo_code\": \"{{promo_code}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/estimates",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estimates"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{master_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_ids\": [\n    1\n  ],\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"lines\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks\": 50000,\n      \"version\": 1\n    }\n  ],\n  \"subtotal_kopecks\": 50000,\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_kopecks\": 7500,\n  \"total_kopecks\": 42500\n}"
+        }
+      ]
+    },
+    {
+      "name": "PUT /orders/{id}/services",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    const expected = Number(pm.collectionVariables.get(\"revised_total_kopecks\"));",
+              "    pm.test(\"Итог после уточнения\", () => pm.expect(pm.response.json().total_kopecks).to.equal(expected));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/orders/{{order_id}}/services",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "orders",
+            "{{order_id}}",
+            "services"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{master_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service_ids\": [{{first_service_id}}],\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{revised_total_kopecks}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders/2/services",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "2",
+                "services"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{master_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_ids\": [\n    1\n  ],\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"expected_total_kopecks\": 42500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 2,\n  \"device_id\": 2,\n  \"problem_description\": \"The device does not charge\",\n  \"status\": \"diagnostics\",\n  \"created_at\": \"2026-11-26T18:24:15.543570+04:00\",\n  \"updated_at\": \"2026-11-26T18:24:16.024474+04:00\",\n  \"services\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks_snapshot\": 50000\n    }\n  ],\n  \"subtotal_kopecks\": 50000,\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_kopecks\": 7500,\n  \"total_kopecks\": 42500\n}"
+        }
+      ]
+    },
+    {
+      "name": "DELETE /promocodes/{code}",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/promocodes/{{promo_code}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "promocodes",
+            "{{promo_code}}"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 204",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/promocodes/LAB3-218F60B39B10421C8B0B",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promocodes",
+                "LAB3-218F60B39B10421C8B0B"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "status": "No Content",
+          "code": 204,
+          "_postman_previewlanguage": "text",
+          "header": [],
+          "cookie": [],
+          "body": ""
+        }
+      ]
+    },
+    {
+      "name": "GET /promocodes · отключённый код",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/promocodes?limit=100",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "promocodes"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{admin_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/promocodes?limit=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "promocodes"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "[\n  {\n    \"code\": \"LAB3-218F60B39B10421C8B0B\",\n    \"discount_percent\": 15,\n    \"is_active\": false\n  },\n  {\n    \"code\": \"REPAIR10\",\n    \"discount_percent\": 10,\n    \"is_active\": true\n  }\n]"
+        }
+      ]
+    },
+    {
+      "name": "POST /estimates · отключённый код",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/estimates",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "estimates"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 422",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/estimates",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "estimates"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_ids\": [\n    1,\n    2\n  ],\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Unprocessable Content",
+          "code": 422,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"Промокод недействителен.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /orders · устаревший расчёт",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/orders",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"device_id\": {{second_device_id}},\n  \"problem_description\": \"The device does not charge\",\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{expected_total_kopecks}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 409",
+          "originalRequest": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": 3,\n  \"problem_description\": \"The device does not charge\",\n  \"service_ids\": [\n    1,\n    2\n  ],\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"expected_total_kopecks\": 340000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Conflict",
+          "code": 409,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"detail\": \"Промокод недействителен. Повторите расчёт стоимости.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "GET /orders/{id} · после отключения",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "    const order = pm.response.json();",
+              "    const expected = Number(pm.collectionVariables.get(\"revised_total_kopecks\"));",
+              "    pm.test(\"Прежний промокод\", () => pm.expect(order.promo_code).to.equal(pm.collectionVariables.get(\"promo_code\")));",
+              "    pm.test(\"Прежний итог\", () => pm.expect(order.total_kopecks).to.equal(expected));",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/orders/{{order_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "orders",
+            "{{order_id}}"
+          ]
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{client_token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [
+        {
+          "name": "HTTP 200",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "2"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{client_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"id\": 2,\n  \"device_id\": 2,\n  \"problem_description\": \"The device does not charge\",\n  \"status\": \"diagnostics\",\n  \"created_at\": \"2026-11-26T18:24:15.543570+04:00\",\n  \"updated_at\": \"2026-11-26T18:24:16.024474+04:00\",\n  \"services\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks_snapshot\": 50000\n    }\n  ],\n  \"subtotal_kopecks\": 50000,\n  \"promo_code\": \"LAB3-218F60B39B10421C8B0B\",\n  \"discount_kopecks\": 7500,\n  \"total_kopecks\": 42500\n}"
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "client_email",
+      "value": "client@demo.local",
+      "type": "string"
+    },
+    {
+      "key": "client_password",
+      "value": "DemoPassword123!",
+      "type": "string"
+    },
+    {
+      "key": "master_email",
+      "value": "master@demo.local",
+      "type": "string"
+    },
+    {
+      "key": "master_password",
+      "value": "DemoPassword123!",
+      "type": "string"
+    },
+    {
+      "key": "admin_email",
+      "value": "admin@demo.local",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "DemoPassword123!",
+      "type": "string"
+    },
+    {
+      "key": "discount_percent",
+      "value": "15",
+      "type": "string"
+    },
+    {
+      "key": "client_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "master_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "promo_code",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "service_ids",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "first_service_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "device_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "second_device_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "expected_total_kopecks",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "wrong_total_kopecks",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "revised_total_kopecks",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import asyncio
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
-from typing import Tuple
+from decimal import Decimal
 from sqlalchemy import delete, exists, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,11 +11,20 @@ from .data.models import (
     Device,
     OrderService,
     OrderStatusHistory,
+    PromoCode,
     RepairOrder,
     ServiceType,
     User,
 )
 from .data.repository import Repository
+from .catalog import estimate_lines, get_selected_services
+from .contracts.pricing import (
+    MAX_SERVICE_PRICE_KOPECKS,
+    Estimate,
+    EstimateLine,
+    PromoRule,
+    normalize_promo_code,
+)
 from .security import DUMMY_PASSWORD_HASH, hash_password, verify_password
 
 UNSET = object()
@@ -47,27 +56,11 @@ def clean_email(value):
 
 
 def money(value):
-    if type(value) is not int or not 0 <= value <= 2**63 - 1:
+    if type(value) is not int or not 0 <= value <= MAX_SERVICE_PRICE_KOPECKS:
         raise ValidationError(
-            "Цена должна быть целым неотрицательным числом копеек в диапазоне BIGINT."
+            f"Цена должна быть целым числом от 0 до {MAX_SERVICE_PRICE_KOPECKS} копеек."
         )
     return value
-
-
-@dataclass(frozen=True)
-class EstimateLine:
-    service_id: int
-    price_kopecks: int
-    version: int
-
-
-@dataclass(frozen=True)
-class Estimate:
-    lines: Tuple[EstimateLine, ...]
-
-    @property
-    def total_kopecks(self):
-        return sum((line.price_kopecks for line in self.lines))
 
 
 class Workshop:
@@ -77,9 +70,16 @@ class Workshop:
     Роль всегда читается из БД. Методы не выполняют commit и не отправляют события.
     """
 
-    def __init__(self, session: AsyncSession):
+    def __init__(
+        self,
+        session: AsyncSession,
+        *,
+        price_estimate: Callable[[tuple[EstimateLine, ...], PromoRule | None], Awaitable[Estimate]]
+        | None = None,
+    ):
         self.session = session
         self.repo = Repository(session)
+        self.price_estimate = price_estimate
 
     async def _actor(self, actor_id, roles=None):
         actor = await self.repo.get(User, actor_id)
@@ -329,62 +329,76 @@ class Workshop:
         """Логическое удаление: старые заявки сохраняют услугу и снимок цены."""
         return await self.update_service(actor_id, service_id, is_active=False)
 
-    async def _services(self, service_ids, *, lock=False):
-        ids = tuple(service_ids)
-        if (
-            not ids
-            or any((type(i) is not int or i <= 0 for i in ids))
-            or len(set(ids)) != len(ids)
-        ):
-            raise ValidationError(
-                "Нужен непустой список уникальных положительных ID услуг."
-            )
-        query = (
-            select(ServiceType).where(ServiceType.id.in_(ids)).order_by(ServiceType.id)
+    async def list_promo_codes(self, actor_id, *, limit=50, offset=0):
+        await self._actor(actor_id, {"admin"})
+        self._page(limit, offset)
+        query = select(PromoCode).order_by(PromoCode.code).limit(limit).offset(offset)
+        return list(await self.session.scalars(query))
+
+    async def add_promo_code(self, actor_id, code, discount_percent):
+        await self._actor(actor_id, {"admin"})
+        promo = PromoRule(normalize_promo_code(code), discount_percent)
+        return await self.repo.add(
+            PromoCode(code=promo.code, discount_percent=promo.discount_percent)
         )
+
+    async def deactivate_promo_code(self, actor_id, code):
+        await self._actor(actor_id, {"admin"})
+        code = normalize_promo_code(code)
+        promo = await self.session.get(
+            PromoCode, code, with_for_update=True, populate_existing=True
+        )
+        if promo is None:
+            raise NotFoundError(f"Промокод {code} не найден.")
+        await self.repo.update(promo, is_active=False)
+
+    async def _get_promo_code(self, code: str, *, lock: bool = False) -> PromoCode | None:
+        query = select(PromoCode).where(PromoCode.code == code)
         if lock:
-            query = query.with_for_update().execution_options(populate_existing=True)
-        services = list(await self.session.scalars(query))
-        if len(services) != len(ids):
-            raise NotFoundError("Некоторые услуги не найдены.")
-        if any((not item.is_active for item in services)):
-            raise ConflictError("Неактивные услуги нельзя добавлять в заявку.")
-        return services
+            query = query.with_for_update(read=True).execution_options(populate_existing=True)
+        return await self.session.scalar(query)
 
-    async def calculate_estimate(self, actor_id, service_ids):
+    async def _price(self, lines: tuple[EstimateLine, ...], rule: PromoRule | None) -> Estimate:
+        if self.price_estimate is None:
+            if rule is not None:
+                raise ValidationError("Для применения промокода требуется сервис расчёта.")
+            return Estimate(lines)
+        return await self.price_estimate(lines, rule)
+
+    async def _active_promo_rule(self, code: str | None, *, lock: bool = False) -> PromoRule | None:
+        if code is None:
+            return None
+        promo = await self._get_promo_code(normalize_promo_code(code), lock=lock)
+        if promo is None or not promo.is_active:
+            return None
+        return PromoRule(promo.code, promo.discount_percent)
+
+    async def calculate_estimate(self, actor_id, service_ids, promo_code=None):
         await self._actor(actor_id)
-        return Estimate(
-            tuple(
-                (
-                    EstimateLine(item.id, item.price_kopecks, item.version)
-                    for item in await self._services(service_ids)
-                )
-            )
-        )
+        services = await get_selected_services(self.session, service_ids)
+        rule = await self._active_promo_rule(promo_code)
+        if promo_code is not None and rule is None:
+            raise ValidationError("Промокод недействителен.")
+        return await self._price(estimate_lines(services), rule)
 
-    async def _validate_estimate(self, estimate):
-        if not isinstance(estimate, Estimate) or any(
-            (not isinstance(line, EstimateLine) for line in estimate.lines)
-        ):
-            raise ValidationError("Требуется расчёт Estimate.")
-        services = await self._services(
-            (line.service_id for line in estimate.lines), lock=True
-        )
-        by_id = {line.service_id: line for line in estimate.lines}
-        for item in services:
-            line = by_id[item.id]
-            if (
-                type(line.version) is not int
-                or type(line.price_kopecks) is not int
-                or (line.version, line.price_kopecks)
-                != (item.version, item.price_kopecks)
-            ):
-                raise ConflictError(
-                    "Расчёт устарел или изменён. Повторите расчёт стоимости."
-                )
-        return services
+    async def _confirm_price(
+        self, service_ids, promo_code, expected_total_kopecks
+    ) -> Estimate:
+        if type(expected_total_kopecks) is not int or expected_total_kopecks < 0:
+            raise ValidationError("Ожидаемый итог должен быть целым неотрицательным числом копеек.")
+        services = await get_selected_services(self.session, service_ids, lock=True)
+        rule = await self._active_promo_rule(promo_code, lock=True)
+        if promo_code is not None and rule is None:
+            raise ConflictError("Промокод недействителен. Повторите расчёт стоимости.")
+        estimate = await self._price(estimate_lines(services), rule)
+        if estimate.total_kopecks != expected_total_kopecks:
+            raise ConflictError("Стоимость изменилась. Повторите расчёт.")
+        return estimate
 
-    async def create_order(self, actor_id, device_id, problem_description, estimate):
+    async def create_order(
+        self, actor_id, device_id, problem_description, service_ids, *,
+        expected_total_kopecks, promo_code=None
+    ):
         device = await self.repo.get(Device, device_id, lock=True)
         await self._owner(actor_id, device)
         description = clean_text(problem_description, "Неисправность", 10, 3000)
@@ -397,16 +411,21 @@ class Workshop:
             )
         ):
             raise ConflictError("Для устройства уже существует активная заявка.")
-        services = await self._validate_estimate(estimate)
+        confirmed = await self._confirm_price(service_ids, promo_code, expected_total_kopecks)
         order = await self.repo.add(
-            RepairOrder(device_id=device_id, problem_description=description)
+            RepairOrder(
+                device_id=device_id,
+                problem_description=description,
+                promo_code=confirmed.promo_code,
+                discount_kopecks=Decimal(confirmed.discount_kopecks),
+            )
         )
-        for item in services:
+        for line in confirmed.lines:
             self.session.add(
                 OrderService(
                     order_id=order.id,
-                    service_id=item.id,
-                    price_kopecks_snapshot=item.price_kopecks,
+                    service_id=line.service_id,
+                    price_kopecks_snapshot=line.price_kopecks,
                 )
             )
         self.session.add(
@@ -467,24 +486,32 @@ class Workshop:
         await self.session.flush()
         return order
 
-    async def replace_order_services(self, actor_id, order_id, estimate):
+    async def replace_order_services(
+        self, actor_id, order_id, service_ids, *, expected_total_kopecks, promo_code=None
+    ):
         await self._actor(actor_id, {"technician"})
         order = await self.get_order(actor_id, order_id, lock=True)
         if order.status != "diagnostics":
             raise ConflictError("Уточнять услуги можно только во время диагностики.")
-        services = await self._validate_estimate(estimate)
+        if order.promo_code is not None and promo_code != order.promo_code:
+            old_rule = await self._active_promo_rule(order.promo_code, lock=True)
+            if old_rule is not None:
+                raise ConflictError("Повторите расчёт с промокодом заявки.")
+        confirmed = await self._confirm_price(service_ids, promo_code, expected_total_kopecks)
         await self.session.execute(
             delete(OrderService).where(OrderService.order_id == order.id)
         )
         self.session.expire(order, ["services"])
-        for item in services:
+        for line in confirmed.lines:
             self.session.add(
                 OrderService(
                     order_id=order.id,
-                    service_id=item.id,
-                    price_kopecks_snapshot=item.price_kopecks,
+                    service_id=line.service_id,
+                    price_kopecks_snapshot=line.price_kopecks,
                 )
             )
+        order.promo_code = confirmed.promo_code
+        order.discount_kopecks = Decimal(confirmed.discount_kopecks)
         self._touch(order)
         await self.session.flush()
         return await self.get_order(actor_id, order_id)

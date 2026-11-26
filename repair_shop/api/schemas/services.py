@@ -1,12 +1,14 @@
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from repair_shop.contracts.pricing import MAX_SERVICE_PRICE_KOPECKS
+
 
 class ServiceCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: str = Field(min_length=3, max_length=120)
     description: str = Field(min_length=5, max_length=2000)
-    price_kopecks: int = Field(ge=0, le=2**63 - 1, strict=True)
+    price_kopecks: int = Field(ge=0, le=MAX_SERVICE_PRICE_KOPECKS, strict=True)
 
 
 class ServicePatch(BaseModel):
@@ -14,7 +16,7 @@ class ServicePatch(BaseModel):
 
     name: str | None = Field(default=None, min_length=3, max_length=120)
     description: str | None = Field(default=None, min_length=5, max_length=2000)
-    price_kopecks: int | None = Field(default=None, ge=0, le=2**63 - 1, strict=True)
+    price_kopecks: int | None = Field(default=None, ge=0, le=MAX_SERVICE_PRICE_KOPECKS, strict=True)
     is_active: bool | None = Field(default=None, strict=True)
 
     @model_validator(mode="after")

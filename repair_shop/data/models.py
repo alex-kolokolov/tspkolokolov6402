@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Optional, List
 
 from sqlalchemy import (
@@ -9,6 +10,8 @@ from sqlalchemy import (
     ForeignKey,
     Identity,
     Index,
+    Integer,
+    Numeric,
     String,
     Text,
     text,
@@ -107,6 +110,20 @@ class ServiceType(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
 
+class PromoCode(Base):
+    __tablename__ = "promo_codes"
+    __table_args__ = (
+        CheckConstraint("code ~ '^[A-Z0-9_-]+$'", name="promo_codes_code_format"),
+        CheckConstraint(
+            "discount_percent BETWEEN 1 AND 100", name="promo_codes_percent_range"
+        ),
+    )
+
+    code: Mapped[str] = mapped_column(String(32), primary_key=True)
+    discount_percent: Mapped[int] = mapped_column(Integer)
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
 class RepairOrder(Base):
     __tablename__ = "repair_orders"
     __table_args__ = (
@@ -116,6 +133,10 @@ class RepairOrder(Base):
         ),
         CheckConstraint(f"status IN ({STATUSES})", name="repairs_status_allowed"),
         CheckConstraint("updated_at >= created_at", name="repairs_timestamp_order"),
+        CheckConstraint(
+            "discount_kopecks >= 0 AND (promo_code IS NOT NULL OR discount_kopecks = 0)",
+            name="repairs_promo_discount_valid",
+        ),
         Index(
             "repairs_one_active_per_device",
             "device_id",
@@ -132,6 +153,10 @@ class RepairOrder(Base):
         ForeignKey("devices.id", ondelete="RESTRICT")
     )
     problem_description: Mapped[str] = mapped_column(Text)
+    promo_code: Mapped[str | None] = mapped_column(String(32))
+    discount_kopecks: Mapped[Decimal] = mapped_column(
+        Numeric(21, 0), server_default=text("0")
+    )
     status: Mapped[str] = mapped_column(String(16), server_default=text("'new'"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("CURRENT_TIMESTAMP")
@@ -151,8 +176,12 @@ class RepairOrder(Base):
     )
 
     @property
-    def total_kopecks(self):
+    def subtotal_kopecks(self) -> int:
         return sum(item.price_kopecks_snapshot for item in self.services)
+
+    @property
+    def total_kopecks(self) -> int:
+        return self.subtotal_kopecks - int(self.discount_kopecks or 0)
 
 
 class OrderService(Base):

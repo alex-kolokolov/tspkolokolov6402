@@ -5,6 +5,7 @@ __pycache__/
 reports/**/.temp_docx/
 reports/**/build/
 .venv/
+.venv-db/
 .env
 .pytest_cache/
 .local/
