@@ -9,3 +9,5 @@ pydantic==2.14.1
 PyJWT==2.15.1
 grpcio==1.85.4
 protobuf==7.36.2
+aio-pika==9.5.8
+websockets==15.0.1

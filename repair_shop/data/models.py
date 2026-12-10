@@ -26,6 +26,22 @@ class Base(DeclarativeBase):
     pass
 
 
+class PendingNotification(Base):
+    __tablename__ = "notification_outbox"
+    __table_args__ = (
+        CheckConstraint(
+            "user_id IS NOT NULL OR event_type = 'order.created'",
+            name="notification_outbox_recipient_required",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(32))
+    user_id: Mapped[int | None] = mapped_column(BigInteger)
+    order_id: Mapped[int] = mapped_column(BigInteger)
+    status: Mapped[str] = mapped_column(String(16))
+
+
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (

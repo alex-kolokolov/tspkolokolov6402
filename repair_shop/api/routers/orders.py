@@ -6,6 +6,7 @@ from repair_shop.api.dependencies import (
     get_actor_id,
     get_workshop,
 )
+from repair_shop.api.notification_publisher import record_event
 from repair_shop.api.schemas.orders import (
     HistoryRead,
     OrderCreate,
@@ -51,6 +52,7 @@ async def create_order(
         expected_total_kopecks=data.expected_total_kopecks,
         promo_code=data.promo_code,
     )
+    record_event(workshop.session, order, "order.created")
     return OrderRead.model_validate(order)
 
 
@@ -101,6 +103,9 @@ async def change_status(
     order = await workshop.change_status(
         actor_id, order_id, data.to_status, data.comment
     )
+    record_event(
+        workshop.session, order, "order.status_changed", user_id=order.device.owner_id
+    )
     return OrderRead.model_validate(order)
 
 
@@ -120,5 +125,8 @@ async def cancel_order(
     actor_id: int = Depends(get_actor_id),
     workshop: Workshop = Depends(get_workshop, scope="function"),
 ):
-    await workshop.delete_order(actor_id, order_id)
+    order = await workshop.delete_order(actor_id, order_id)
+    record_event(
+        workshop.session, order, "order.status_changed", user_id=order.device.owner_id
+    )
     return Response(status_code=204)

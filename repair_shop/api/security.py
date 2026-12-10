@@ -27,7 +27,7 @@ def create_access_token(user_id: int, settings: AuthSettings) -> TokenResponse:
     )
 
 
-def decode_access_token(token: str, settings: AuthSettings) -> int:
+def token_identity(token: str, settings: AuthSettings) -> tuple[int, int]:
     claims = jwt.decode(
         token,
         settings.jwt_secret,
@@ -47,4 +47,9 @@ def decode_access_token(token: str, settings: AuthSettings) -> int:
     user_id = int(subject)
     if not 1 <= user_id <= 2**63 - 1 or str(user_id) != subject:
         raise jwt.InvalidTokenError("Некорректный ID пользователя.")
+    return user_id, int(claims["exp"])
+
+
+def decode_access_token(token: str, settings: AuthSettings) -> int:
+    user_id, _ = token_identity(token, settings)
     return user_id

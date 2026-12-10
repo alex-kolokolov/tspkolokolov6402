@@ -52,7 +52,7 @@ async def run_migration_demo():
                 DEMO_PASSWORD,
             )
             assert await session.scalar(text("SELECT count(*) FROM users")) == 2
-        print("  0003: добавлен каталог промокодов, прежний клиент сохранён")
+        print("  0004: созданы каталог промокодов и очередь отправки, прежний клиент сохранён")
         try:
             await migrate("0001", downgrade=True)
         except IntegrityError:
@@ -65,7 +65,7 @@ async def run_migration_demo():
         async with db.transaction() as session:
             assert (
                 await session.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0003"
+                == "0004"
             )
             await session.execute(
                 text("DELETE FROM users WHERE id = :id"), {"id": admin.id}
@@ -82,9 +82,9 @@ async def run_migration_demo():
         async with db.transaction() as session:
             assert (
                 await session.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0003"
+                == "0004"
             )
-        print("  0003: повторное применение выполнено")
+        print("  0004: повторное применение выполнено")
     finally:
         await db.close()
         try:

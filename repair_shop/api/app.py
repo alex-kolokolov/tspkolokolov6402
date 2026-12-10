@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 import grpc
 from dotenv import load_dotenv
@@ -7,6 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
 from repair_shop.api.pricing import PricingClient
+from repair_shop.api.notification_publisher import publish_pending
 from repair_shop.api.routers.auth import router as auth_router
 from repair_shop.api.routers.devices import router as devices_router
 from repair_shop.api.routers.services import router as services_router
@@ -34,7 +36,13 @@ async def lifespan(app: FastAPI):
     try:
         async with grpc.aio.insecure_channel(grpc_address()) as pricing_channel:
             app.state.pricing = PricingClient(pricing_channel)
-            yield
+            publisher = asyncio.create_task(publish_pending(database))
+            try:
+                yield
+            finally:
+                publisher.cancel()
+                with suppress(asyncio.CancelledError):
+                    await publisher
     finally:
         await database.close()
 
