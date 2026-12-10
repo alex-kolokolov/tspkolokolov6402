@@ -1,0 +1,8 @@
+**
+!requirements.txt
+!alembic.ini
+!migrations/
+!migrations/**
+!repair_shop/
+!repair_shop/**
+**/__pycache__/

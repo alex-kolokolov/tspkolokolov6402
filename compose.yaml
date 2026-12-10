@@ -1,3 +1,17 @@
+name: repair-shop
+
+x-python: &python
+  image: repair-shop-labs:local
+  pull_policy: never
+
+x-jwt: &jwt
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:-repair-shop-local-demo-only-please-change}
+  JWT_ISSUER: ${JWT_ISSUER:-repair-shop-api}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-repair-shop-clients}
+
+x-amqp: &amqp
+  RABBITMQ_URL: amqp://${RABBITMQ_USER:-repair_app}:${RABBITMQ_PASSWORD:-repair_lab_password}@rabbitmq/
+
 services:
   db:
     image: postgres:17
@@ -10,10 +24,96 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 2s
       timeout: 5s
       retries: 30
 
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-repair_app}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-repair_lab_password}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+
+  pricing:
+    <<: *python
+    command: python -m repair_shop.pricing
+    environment:
+      PRICING_GRPC_ADDRESS: 0.0.0.0:50051
+    healthcheck:
+      test: ["CMD", "python", "-c", "import grpc; grpc.channel_ready_future(grpc.insecure_channel('localhost:50051')).result(3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    <<: *python
+    build: .
+    command: ["sh", "-ec", "python -m alembic upgrade head && python -m repair_shop seed && exec python -m uvicorn repair_shop.api.app:app --host 0.0.0.0 --port 8000"]
+    environment:
+      <<: [*jwt, *amqp]
+      JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES:-30}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-repair_app}:${POSTGRES_PASSWORD:-repair_lab_password}@db:5432/${POSTGRES_DB:-repair_shop}
+      PRICING_GRPC_ADDRESS: pricing:50051
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db: {condition: service_healthy}
+      pricing: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8000/openapi.json', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  notifications:
+    <<: *python
+    command: python -m uvicorn repair_shop.notifications.app:app --host 0.0.0.0 --port 8001
+    environment:
+      <<: [*jwt, *amqp]
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${NOTIFICATION_PORT:-8001}:8001"
+    depends_on:
+      rabbitmq: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://localhost:8001/openapi.json', timeout=3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  client: &notification-client
+    <<: *python
+    command: python -m repair_shop.notifications.client
+    environment:
+      API_URL: http://api:8000
+      NOTIFICATION_WS_URL: ws://notifications:8001/ws
+      CLIENT_EMAIL: ${CLIENT_EMAIL:-master@demo.local}
+      CLIENT_PASSWORD: ${CLIENT_PASSWORD:-DemoPassword123!}
+    depends_on:
+      api: {condition: service_healthy}
+      notifications: {condition: service_healthy}
+
+  owner-client:
+    <<: *notification-client
+    environment:
+      API_URL: http://api:8000
+      NOTIFICATION_WS_URL: ws://notifications:8001/ws
+      CLIENT_EMAIL: ${OWNER_CLIENT_EMAIL:-client@demo.local}
+      CLIENT_PASSWORD: ${OWNER_CLIENT_PASSWORD:-DemoPassword123!}
+
 volumes:
   postgres_data:
+  rabbitmq_data:
