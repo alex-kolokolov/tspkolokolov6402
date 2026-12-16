@@ -1,10 +1,13 @@
 """Повторяемое заполнение учебной БД; существующие записи не перезаписываются."""
 
 from dataclasses import dataclass
+
 from sqlalchemy import select
-from .errors import ConflictError
-from .data.models import Device, RepairOrder, ServiceType, User
-from .service import Workshop
+
+from repair_shop.data.models import Device, RepairOrder, ServiceType, User
+from repair_shop.errors import ConflictError
+
+from . import DemoServices
 
 DEMO_PASSWORD = "DemoPassword123!"
 
@@ -21,21 +24,19 @@ class DemoData:
 
 
 async def seed_demo(session):
-    shop = Workshop(session)
+    shop = DemoServices(session)
 
     async def user(email, name, role):
         existing = await session.scalar(select(User).where(User.email == email))
         if existing is not None:
             if existing.role != role:
-                raise ConflictError(
-                    f"Учётная запись {email} уже существует с другой ролью."
-                )
+                raise ConflictError(f"Учётная запись {email} уже существует с другой ролью.")
             return existing
         if role == "admin":
-            return await shop.bootstrap_admin(email, name, DEMO_PASSWORD)
-        new = await shop.register_client(email, name, DEMO_PASSWORD)
+            return await shop.users.bootstrap_admin(email, name, DEMO_PASSWORD)
+        new = await shop.users.register_client(email, name, DEMO_PASSWORD)
         if role == "technician":
-            await shop.appoint_technician(admin.id, new.id)
+            await shop.users.appoint_technician(admin.id, new.id)
         return new
 
     admin = await user("admin@demo.local", "Администратор мастерской", "admin")
@@ -50,15 +51,13 @@ async def seed_demo(session):
     ):
         item = await session.scalar(select(ServiceType).where(ServiceType.name == name))
         if item is None:
-            item = await shop.add_service(technician.id, name, description, price)
+            item = await shop.catalog.add_service(technician.id, name, description, price)
         services.append(item)
     device = await session.scalar(
-        select(Device).where(
-            Device.owner_id == client.id, Device.serial_number == "DEMO-PHONE-001"
-        )
+        select(Device).where(Device.owner_id == client.id, Device.serial_number == "DEMO-PHONE-001")
     )
     if device is None:
-        device = await shop.add_device(
+        device = await shop.devices.add_device(
             client.id, "phone", "Samsung", "Galaxy A54", "DEMO-PHONE-001"
         )
     order = await session.scalar(
@@ -69,8 +68,8 @@ async def seed_demo(session):
     )
     if order is None:
         service_ids = [item.id for item in services[:2]]
-        estimate = await shop.calculate_estimate(client.id, service_ids)
-        order = await shop.create_order(
+        estimate = await shop.estimates.calculate_estimate(client.id, service_ids)
+        order = await shop.orders.create_order(
             client.id,
             device.id,
             "После падения не работает экран телефона",
@@ -83,6 +82,6 @@ async def seed_demo(session):
         client.id,
         other.id,
         device.id,
-        tuple((item.id for item in services)),
+        tuple(item.id for item in services),
         order.id,
     )

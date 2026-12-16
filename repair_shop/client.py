@@ -1,15 +1,15 @@
 import argparse
-import asyncio
-from collections import deque
-from getpass import getpass
 import json
 import os
+import time
+from collections import deque
+from getpass import getpass
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from dotenv import load_dotenv
-from websockets.asyncio.client import connect
 from websockets.exceptions import WebSocketException
+from websockets.sync.client import connect
 
 DEMO_PASSWORD = "DemoPassword123!"
 DEMO_ACCOUNTS = {
@@ -30,17 +30,17 @@ def login(email, password):
         return json.load(response)["access_token"]
 
 
-async def listen(email, password):
+def listen(email, password):
     seen = deque(maxlen=1024)
-    url = os.getenv("NOTIFICATION_WS_URL", "ws://127.0.0.1:8001/ws")
+    url = "ws://127.0.0.1:8001/ws"
     while True:
         try:
-            token = await asyncio.to_thread(login, email, password)
-            async with connect(
+            token = login(email, password)
+            with connect(
                 url, additional_headers={"Authorization": f"Bearer {token}"}, proxy=None
             ) as socket:
                 print("WebSocket подключён, ожидаю уведомления.", flush=True)
-                async for raw in socket:
+                for raw in socket:
                     event = json.loads(raw)
                     if event["event_id"] not in seen:
                         seen.append(event["event_id"])
@@ -49,41 +49,33 @@ async def listen(email, password):
             if isinstance(exc, HTTPError) and exc.code == 401:
                 raise
             print(f"Соединение прервано ({exc}), повтор через 2 с.", flush=True)
-        await asyncio.sleep(2)
+        time.sleep(2)
 
 
-def choose_credentials():
-    print("1. Мастер (master@demo.local)")
-    print("2. Клиент (client@demo.local)")
-    print("3. Ввести email и пароль")
-    while True:
-        choice = input("Выберите учётную запись [1–3]: ").strip()
-        if choice in DEMO_ACCOUNTS:
-            return DEMO_ACCOUNTS[choice], DEMO_PASSWORD
-        if choice == "3":
-            return input("Email: ").strip(), getpass("Пароль: ")
-        print("Введите 1, 2 или 3.")
+def credentials(interactive):
+    if not interactive:
+        return os.getenv("CLIENT_EMAIL", DEMO_ACCOUNTS["1"]), os.getenv(
+            "CLIENT_PASSWORD", DEMO_PASSWORD
+        )
+    choice = input("1 — мастер, 2 — клиент, Enter — свой аккаунт: ").strip()
+    if choice in DEMO_ACCOUNTS:
+        return DEMO_ACCOUNTS[choice], DEMO_PASSWORD
+    return input("Email: ").strip(), getpass("Пароль: ")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Консольный клиент уведомлений мастерской.")
-    parser.add_argument("--interactive", action="store_true", help="Выбрать аккаунт или войти вручную.")
-    args = parser.parse_args()
     load_dotenv()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--interactive", action="store_true")
+    interactive = parser.parse_args().interactive
     while True:
-        if args.interactive:
-            email, password = choose_credentials()
-        else:
-            email = os.getenv("CLIENT_EMAIL", DEMO_ACCOUNTS["1"])
-            password = os.getenv("CLIENT_PASSWORD", DEMO_PASSWORD)
         try:
-            asyncio.run(listen(email, password))
-            return 0
+            listen(*credentials(intersactive))
         except HTTPError as exc:
             if exc.code != 401:
                 raise
-            print("Неверный email или пароль.", flush=True)
-            if not args.interactive:
+            print("Неверный email или пароль.")
+            if not interactive:
                 return 1
 
 

@@ -1,0 +1,357 @@
+{
+  "info": {
+    "name": "Repair Shop — ЛР №5. Создание и принятие заявки",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "client_email",
+      "value": "client@demo.local"
+    },
+    {
+      "key": "client_password",
+      "value": "DemoPassword123!"
+    },
+    {
+      "key": "device_id",
+      "value": ""
+    },
+    {
+      "key": "service_id",
+      "value": ""
+    },
+    {
+      "key": "expected_total_kopecks",
+      "value": ""
+    },
+    {
+      "key": "order_id",
+      "value": ""
+    },
+    {
+      "key": "master_email",
+      "value": "master@demo.local"
+    },
+    {
+      "key": "master_password",
+      "value": "DemoPassword123!"
+    }
+  ],
+  "item": [
+    {
+      "name": "Вход клиента",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{client_email}}\",\n  \"password\": \"{{client_password}}\"\n}"
+        },
+        "url": "{{base_url}}/login"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "for (const key of [\"device_id\", \"service_id\", \"expected_total_kopecks\", \"order_id\"]) pm.collectionVariables.unset(key);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Клиент",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Добавить устройство",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 5\"\n}"
+            },
+            "url": "{{base_url}}/devices"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "} else {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"device_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Выбрать услугу",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/services"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "} else {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"В каталоге есть услуги\", () => pm.expect(data).to.be.an(\"array\").that.is.not.empty);",
+                  "    if (data.length === 0) {",
+                  "        pm.execution.setNextRequest(null);",
+                  "    } else {",
+                  "        pm.collectionVariables.set(\"service_id\", data[0].id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Получить смету",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_ids\": [{{service_id}}]\n}"
+            },
+            "url": "{{base_url}}/estimates"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "} else {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set(\"expected_total_kopecks\", data.total_kopecks);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Создать заявку",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": {{device_id}},\n  \"problem_description\": \"Не работает экран\",\n  \"service_ids\": [{{service_id}}],\n  \"expected_total_kopecks\": {{expected_total_kopecks}}\n}"
+            },
+            "url": "{{base_url}}/orders"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code !== 201) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "} else {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Заявка получила статус new\", () => pm.expect(data.status).to.eql(\"new\"));",
+                  "    pm.collectionVariables.set(\"order_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Вход мастера",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{master_email}}\",\n  \"password\": \"{{master_password}}\"\n}"
+        },
+        "url": "{{base_url}}/login"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Мастер",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Открыть новую заявку",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/orders/{{order_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Статус new\", () => pm.expect(pm.response.json().status).to.eql(\"new\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Принять в диагностику",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to_status\": \"diagnostics\",\n  \"comment\": \"Заявка принята мастером\"\n}"
+            },
+            "url": "{{base_url}}/orders/{{order_id}}/status"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code !== 200) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "} else {",
+                  "    const data = pm.response.json();",
+                  "    pm.test(\"Статус изменился на diagnostics\", () => pm.expect(data.status).to.eql(\"diagnostics\"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Проверить историю заявки",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/orders/{{order_id}}/history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Заявка принята\", () => {",
+                  "    const history = pm.response.json();",
+                  "    pm.expect(history.map(h => h.to_status)).to.eql([\"new\", \"diagnostics\"]);",
+                  "    pm.expect(history[1].from_status).to.eql(\"new\");",
+                  "    pm.expect(history[1].actor_id).to.not.eql(history[0].actor_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -6,8 +6,9 @@ import grpc
 from fastapi import HTTPException
 
 from repair_shop.contracts import REQUEST_ID_METADATA, pricing_pb2
-from repair_shop.contracts.pricing import Estimate, EstimateLine, PromoRule
+from repair_shop.contracts.pricing import Estimate, EstimateLine
 from repair_shop.contracts.pricing_pb2_grpc import PricingServiceStub
+from repair_shop.errors import ConflictError, NotFoundError, ValidationError
 
 logger = logging.getLogger("uvicorn.error.pricing")
 PRICING_TIMEOUT_SECONDS = 3
@@ -21,32 +22,18 @@ class PricingClient:
     def __init__(self, channel: grpc.aio.Channel):
         self.stub = PricingServiceStub(channel)
 
-    async def calculate(
-        self, lines: tuple[EstimateLine, ...], promo: PromoRule | None
-    ) -> Estimate:
+    async def calculate(self, service_ids: list[int], promo_code: str | None) -> Estimate:
         request_id = uuid4().hex
-        promo_code = promo.code if promo is not None else None
         logger.info(
-            "FastAPI PID=%d -> CalculateEstimate request_id=%s service_ids=%s promo_code=%r discount_percent=%s",
+            "FastAPI PID=%d -> CalculateEstimate request_id=%s service_ids=%s promo_code=%r",
             os.getpid(),
             request_id,
-            [line.service_id for line in lines],
+            service_ids,
             promo_code,
-            promo.discount_percent if promo is not None else None,
         )
         request = pricing_pb2.CalculateEstimateRequest(
-            lines=[
-                pricing_pb2.EstimateLine(
-                    service_id=line.service_id,
-                    price_kopecks=line.price_kopecks,
-                    version=line.version,
-                )
-                for line in lines
-            ],
+            service_ids=service_ids, promo_code=promo_code
         )
-        if promo is not None:
-            request.promo.code = promo.code
-            request.promo.discount_percent = promo.discount_percent
         try:
             response = await self.stub.CalculateEstimate(
                 request,
@@ -57,7 +44,11 @@ class PricingClient:
             code = exc.code()
             logger.warning("CalculateEstimate request_id=%s status=%s", request_id, code.name)
             if code == grpc.StatusCode.INVALID_ARGUMENT:
-                raise HTTPException(422, exc.details()) from exc
+                raise ValidationError(exc.details()) from exc
+            if code == grpc.StatusCode.NOT_FOUND:
+                raise NotFoundError(exc.details()) from exc
+            if code == grpc.StatusCode.FAILED_PRECONDITION:
+                raise ConflictError(exc.details()) from exc
             status, detail = PRICING_SERVICE_ERRORS.get(
                 code, (502, "Ошибка сервиса расчёта стоимости.")
             )
@@ -72,7 +63,8 @@ class PricingClient:
             discount_kopecks=response.discount_kopecks,
         )
         if (
-            estimate.lines != lines
+            [line.service_id for line in estimate.lines] != sorted(service_ids)
+            or any(line.price_kopecks < 0 or line.version <= 0 for line in estimate.lines)
             or estimate.promo_code != promo_code
             or not 0 <= estimate.discount_kopecks <= estimate.subtotal_kopecks
             or (estimate.promo_code is None and estimate.discount_kopecks != 0)

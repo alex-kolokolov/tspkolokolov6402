@@ -1,22 +1,18 @@
-import os
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, PositiveInt, model_validator
 
-from repair_shop.api.schemas.orders import OrderStatus
+OrderStatus = Literal["new", "diagnostics", "in_progress", "ready", "completed", "cancelled"]
 
-QUEUE = "repair_shop.order_notifications"
+
 EventType = Literal["order.created", "order.status_changed"]
 
 
-def rabbitmq_url():
-    return os.getenv("RABBITMQ_URL", "amqp://repair_app:repair_lab_password@localhost/")
-
-
 class OrderEvent(BaseModel):
-    model_config = ConfigDict(from_attributes=True, strict=True)
+    model_config = ConfigDict(strict=True)
 
-    id: PositiveInt
+    id: UUID | PositiveInt
     event_type: EventType
     user_id: PositiveInt | None = None
     order_id: PositiveInt

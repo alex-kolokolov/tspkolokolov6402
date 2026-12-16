@@ -1,30 +1,30 @@
-import asyncio
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 
+import aio_pika
 import grpc
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
 
-from repair_shop.api.pricing import PricingClient
-from repair_shop.api.notification_publisher import publish_pending
+from repair_shop.api.clients.pricing import PricingClient
 from repair_shop.api.routers.auth import router as auth_router
 from repair_shop.api.routers.devices import router as devices_router
-from repair_shop.api.routers.services import router as services_router
-from repair_shop.api.routers.users import router as users_router
 from repair_shop.api.routers.estimates import router as estimates_router
 from repair_shop.api.routers.orders import router as orders_router
 from repair_shop.api.routers.promos import router as promos_router
-from repair_shop.data.db import Database, ROOT
-from repair_shop.api.settings import AuthSettings
+from repair_shop.api.routers.services import router as services_router
+from repair_shop.api.routers.users import router as users_router
+from repair_shop.contracts import grpc_address
+from repair_shop.data.db import ROOT, Database
 from repair_shop.errors import (
     ConflictError,
     NotFoundError,
     PermissionDenied,
     ValidationError,
 )
-from repair_shop.contracts import grpc_address
+from repair_shop.shared.messaging import QUEUE, rabbitmq_url
+from repair_shop.shared.settings import AuthSettings
 
 
 @asynccontextmanager
@@ -34,15 +34,13 @@ async def lifespan(app: FastAPI):
     database = Database()
     app.state.database = database
     try:
-        async with grpc.aio.insecure_channel(grpc_address()) as pricing_channel:
+        async with (grpc.aio.insecure_channel(grpc_address()) as pricing_channel,
+                    await aio_pika.connect_robust(rabbitmq_url(), timeout=5) as connection,):
             app.state.pricing = PricingClient(pricing_channel)
-            publisher = asyncio.create_task(publish_pending(database))
-            try:
-                yield
-            finally:
-                publisher.cancel()
-                with suppress(asyncio.CancelledError):
-                    await publisher
+            channel = await connection.channel(publisher_confirms=True, on_return_raises=True)
+            await channel.declare_queue(QUEUE, durable=True)
+            app.state.rabbitmq_channel = channel
+            yield
     finally:
         await database.close()
 

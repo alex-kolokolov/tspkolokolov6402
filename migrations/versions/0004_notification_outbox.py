@@ -1,5 +1,3 @@
-"""События заявок, ожидающие публикации в RabbitMQ."""
-
 import sqlalchemy as sa
 from alembic import op
 

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import (
     BaseModel,
@@ -9,14 +9,12 @@ from pydantic import (
 )
 
 from repair_shop.api.schemas.promos import PromoCode
+from repair_shop.contracts.events import OrderStatus
 from repair_shop.contracts.pricing import MAX_ESTIMATE_SERVICES
 
 PositiveID = Annotated[int, Field(gt=0, le=2**63 - 1, strict=True)]
 Money = Annotated[int, Field(ge=0, le=2**63 - 1, strict=True)]
 TotalMoney = Annotated[int, Field(ge=0, strict=True)]
-OrderStatus = Literal[
-    "new", "diagnostics", "in_progress", "ready", "completed", "cancelled"
-]
 
 
 class EstimateRequest(BaseModel):
@@ -56,7 +54,6 @@ class OrderPricing(EstimateRequest):
 
 
 class OrderCreate(OrderPricing):
-
     device_id: PositiveID
     problem_description: str = Field(min_length=10, max_length=3000)
 

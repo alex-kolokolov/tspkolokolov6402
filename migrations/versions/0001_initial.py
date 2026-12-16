@@ -1,8 +1,3 @@
-"""Создать таблицы пользователей, устройств, услуг, заявок и истории.
-
-Revision ID: 0001
-Revises: None
-"""
 from alembic import op
 import sqlalchemy as sa
 

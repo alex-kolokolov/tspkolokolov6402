@@ -1,7 +1,6 @@
 {
   "info": {
-    "name": "Repair Shop — ЛР №4. Уведомления мастера и владельца",
-    "description": "1. Запустите docker compose up --build. Дождитесь сообщения «WebSocket подключён» в журналах client (мастер) и owner-client (владелец).\n2. Выполните Run collection или отправьте запросы по порядку. Если изменили API_PORT, обновите base_url в переменных коллекции.\n3. В журнале client появится «Поступила новая заявка №…» после POST /orders. После PATCH /orders/{id}/status в журнале owner-client появится «Новый статус — диагностика».\nДля сверки запросов и сообщений используйте номер заявки и event_id. Журналы доступны через docker compose logs --tail=20 api notifications client owner-client.\nКаждый прогон создаёт новое устройство и заявку.",
+    "name": "Repair Shop — ЛР №4",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -16,10 +15,6 @@
     {
       "key": "client_password",
       "value": "DemoPassword123!"
-    },
-    {
-      "key": "client_token",
-      "value": ""
     },
     {
       "key": "device_id",
@@ -44,10 +39,6 @@
     {
       "key": "master_password",
       "value": "DemoPassword123!"
-    },
-    {
-      "key": "master_token",
-      "value": ""
     }
   ],
   "item": [
@@ -89,7 +80,7 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "for (const key of [\"client_token\", \"master_token\", \"device_id\", \"service_id\", \"expected_total_kopecks\", \"order_id\"]) pm.collectionVariables.unset(key);"
+              "for (const key of [\"device_id\", \"service_id\", \"expected_total_kopecks\", \"order_id\"]) pm.collectionVariables.unset(key);"
             ]
           }
         },
@@ -98,20 +89,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "if (pm.response.code !== 200) {",
-              "    pm.execution.setNextRequest(null);",
-              "} else {",
-              "    const data = pm.response.json();",
-              "    pm.collectionVariables.set(\"client_token\", data.access_token);",
-              "}"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "Зарегистрировать устройство",
+      "name": "Клиент · Зарегистрировать устройство",
       "request": {
         "method": "POST",
         "auth": {
@@ -119,7 +104,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{client_token}}",
+              "value": "",
               "type": "string"
             }
           ]
@@ -168,7 +153,7 @@
       ]
     },
     {
-      "name": "Выбрать услугу из каталога",
+      "name": "Клиент · Выбрать услугу из каталога",
       "request": {
         "method": "GET",
         "auth": {
@@ -176,7 +161,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{client_token}}",
+              "value": "",
               "type": "string"
             }
           ]
@@ -216,7 +201,7 @@
       ]
     },
     {
-      "name": "Получить смету",
+      "name": "Клиент · Получить смету",
       "request": {
         "method": "POST",
         "auth": {
@@ -224,7 +209,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{client_token}}",
+              "value": "",
               "type": "string"
             }
           ]
@@ -273,7 +258,7 @@
       ]
     },
     {
-      "name": "Создать заявку и уведомить мастера",
+      "name": "Клиент · Создать заявку и уведомить мастера",
       "request": {
         "method": "POST",
         "auth": {
@@ -281,7 +266,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{client_token}}",
+              "value": "",
               "type": "string"
             }
           ]
@@ -324,7 +309,6 @@
               "    const data = pm.response.json();",
               "    pm.test(\"Заявка получила статус new\", () => pm.expect(data.status).to.eql(\"new\"));",
               "    pm.collectionVariables.set(\"order_id\", data.id);",
-              "    console.log(\"Номер заявки для сверки с уведомлением мастера:\", data.id);",
               "}"
             ]
           }
@@ -369,20 +353,14 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "if (pm.response.code !== 200) {",
-              "    pm.execution.setNextRequest(null);",
-              "} else {",
-              "    const data = pm.response.json();",
-              "    pm.collectionVariables.set(\"master_token\", data.access_token);",
-              "}"
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
             ]
           }
         }
       ]
     },
     {
-      "name": "Перевести заявку в диагностику и уведомить владельца",
+      "name": "Мастер · Перевести заявку в диагностику и уведомить владельца",
       "request": {
         "method": "PATCH",
         "auth": {
@@ -390,7 +368,7 @@
           "bearer": [
             {
               "key": "token",
-              "value": "{{master_token}}",
+              "value": "",
               "type": "string"
             }
           ]

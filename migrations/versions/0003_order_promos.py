@@ -1,9 +1,3 @@
-"""Добавить каталог промокодов и сохранить скидку в заявке.
-
-Revision ID: 0003
-Revises: 0002
-"""
-
 import sqlalchemy as sa
 from alembic import context, op
 

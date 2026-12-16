@@ -7,14 +7,9 @@ service PricingService {
 }
 
 message CalculateEstimateRequest {
-  repeated EstimateLine lines = 1;
-  PromoRule promo = 2;
-}
-
-message PromoRule {
-  // Active rule loaded by the API from the promo code catalog.
-  string code = 1;
-  int32 discount_percent = 2;
+  reserved 1, 2;
+  repeated int64 service_ids = 3;
+  optional string promo_code = 4;
 }
 
 message EstimateLine {

@@ -1,13 +1,7 @@
-"""Внутренние ORM-операции. Проверка прав находится в Workshop.
-
-Репозиторий не предназначен для вызова напрямую из будущего сетевого API.
-Он использует переданную сессию и никогда не завершает транзакцию.
-"""
-
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..errors import NotFoundError
+from repair_shop.errors import NotFoundError
 
 
 class Repository:

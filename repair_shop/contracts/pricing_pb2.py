@@ -24,21 +24,19 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n#repair_shop/contracts/pricing.proto\x12\x16repair_shop.pricing.v1\"\x81\x01\n\x18\x43\x61lculateEstimateRequest\x12\x33\n\x05lines\x18\x01 \x03(\x0b\x32$.repair_shop.pricing.v1.EstimateLine\x12\x30\n\x05promo\x18\x02 \x01(\x0b\x32!.repair_shop.pricing.v1.PromoRule\"3\n\tPromoRule\x12\x0c\n\x04\x63ode\x18\x01 \x01(\t\x12\x18\n\x10\x64iscount_percent\x18\x02 \x01(\x05\"J\n\x0c\x45stimateLine\x12\x12\n\nservice_id\x18\x01 \x01(\x03\x12\x15\n\rprice_kopecks\x18\x02 \x01(\x03\x12\x0f\n\x07version\x18\x03 \x01(\x03\"\xc3\x01\n\x19\x43\x61lculateEstimateResponse\x12\x33\n\x05lines\x18\x01 \x03(\x0b\x32$.repair_shop.pricing.v1.EstimateLine\x12\x15\n\rtotal_kopecks\x18\x02 \x01(\x03\x12\x18\n\x10subtotal_kopecks\x18\x03 \x01(\x03\x12\x18\n\x10\x64iscount_kopecks\x18\x04 \x01(\x03\x12\x17\n\npromo_code\x18\x05 \x01(\tH\x00\x88\x01\x01\x42\r\n\x0b_promo_code2\x8a\x01\n\x0ePricingService\x12x\n\x11\x43\x61lculateEstimate\x12\x30.repair_shop.pricing.v1.CalculateEstimateRequest\x1a\x31.repair_shop.pricing.v1.CalculateEstimateResponseb\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n#repair_shop/contracts/pricing.proto\x12\x16repair_shop.pricing.v1\"c\n\x18\x43\x61lculateEstimateRequest\x12\x13\n\x0bservice_ids\x18\x03 \x03(\x03\x12\x17\n\npromo_code\x18\x04 \x01(\tH\x00\x88\x01\x01\x42\r\n\x0b_promo_codeJ\x04\x08\x01\x10\x02J\x04\x08\x02\x10\x03\"J\n\x0c\x45stimateLine\x12\x12\n\nservice_id\x18\x01 \x01(\x03\x12\x15\n\rprice_kopecks\x18\x02 \x01(\x03\x12\x0f\n\x07version\x18\x03 \x01(\x03\"\xc3\x01\n\x19\x43\x61lculateEstimateResponse\x12\x33\n\x05lines\x18\x01 \x03(\x0b\x32$.repair_shop.pricing.v1.EstimateLine\x12\x15\n\rtotal_kopecks\x18\x02 \x01(\x03\x12\x18\n\x10subtotal_kopecks\x18\x03 \x01(\x03\x12\x18\n\x10\x64iscount_kopecks\x18\x04 \x01(\x03\x12\x17\n\npromo_code\x18\x05 \x01(\tH\x00\x88\x01\x01\x42\r\n\x0b_promo_code2\x8a\x01\n\x0ePricingService\x12x\n\x11\x43\x61lculateEstimate\x12\x30.repair_shop.pricing.v1.CalculateEstimateRequest\x1a\x31.repair_shop.pricing.v1.CalculateEstimateResponseb\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'repair_shop.contracts.pricing_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_CALCULATEESTIMATEREQUEST']._serialized_start=64
-  _globals['_CALCULATEESTIMATEREQUEST']._serialized_end=193
-  _globals['_PROMORULE']._serialized_start=195
-  _globals['_PROMORULE']._serialized_end=246
-  _globals['_ESTIMATELINE']._serialized_start=248
-  _globals['_ESTIMATELINE']._serialized_end=322
-  _globals['_CALCULATEESTIMATERESPONSE']._serialized_start=325
-  _globals['_CALCULATEESTIMATERESPONSE']._serialized_end=520
-  _globals['_PRICINGSERVICE']._serialized_start=523
-  _globals['_PRICINGSERVICE']._serialized_end=661
+  _globals['_CALCULATEESTIMATEREQUEST']._serialized_start=63
+  _globals['_CALCULATEESTIMATEREQUEST']._serialized_end=162
+  _globals['_ESTIMATELINE']._serialized_start=164
+  _globals['_ESTIMATELINE']._serialized_end=238
+  _globals['_CALCULATEESTIMATERESPONSE']._serialized_start=241
+  _globals['_CALCULATEESTIMATERESPONSE']._serialized_end=436
+  _globals['_PRICINGSERVICE']._serialized_start=439
+  _globals['_PRICINGSERVICE']._serialized_end=577
 # @@protoc_insertion_point(module_scope)

@@ -1,8 +1,7 @@
 {
   "info": {
-    "name": "Repair Shop — повторяемая демонстрация ЛР 2",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Ручной сценарий: отправляйте 20 запросов по порядку. В выбранной учебной БД один раз выполните миграции (python -m alembic upgrade head) и заполнение (python -m repair_shop seed). Запустите FastAPI и Pricing Service по README. Импортируйте коллекцию и настройте её переменные base_url, client_email, client_password, master_email и master_password. Отдельное окружение Postman не требуется. Постоянные клиент, мастер и каталог подготавливаются один раз. Каждый прогон сохраняет новое устройство, завершённую заявку и историю. Никакой очистки БД. Скрипты только передают JWT, ID и итоговую сумму между запросами; pm.test отсутствуют. Пароли по умолчанию — публичные учебные из seed, замените их для собственных учётных записей. Последние три запроса специально возвращают 401, 403 и 422. Для нового прогона начните с запроса 01 (вход клиента)."
+    "name": "Repair Shop — ЛР №2",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
@@ -31,16 +30,6 @@
       "type": "string"
     },
     {
-      "key": "client_token",
-      "value": "",
-      "type": "string"
-    },
-    {
-      "key": "master_token",
-      "value": "",
-      "type": "string"
-    },
-    {
       "key": "service_id",
       "value": "",
       "type": "string"
@@ -64,10 +53,9 @@
   "item": [
     {
       "name": "01. Вход постоянных пользователей",
-      "description": "Пользователи существуют заранее. Регистрация при каждом прогоне не нужна.",
       "item": [
         {
-          "name": "01. Вход клиента — сохранить JWT",
+          "name": "01. Вход клиента",
           "request": {
             "method": "POST",
             "header": [
@@ -81,7 +69,6 @@
               }
             ],
             "url": "{{base_url}}/login",
-            "description": "Сначала очищает устаревший токен. При успешном входе сохраняет новый JWT и убирает ID предыдущего прогона.",
             "auth": {
               "type": "noauth"
             },
@@ -95,14 +82,13 @@
               }
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.unset('client_token');"
+                  "for (const key of ['service_id', 'device_id', 'expected_total_kopecks', 'order_id']) pm.collectionVariables.unset(key);"
                 ]
               }
             },
@@ -111,19 +97,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code !== 200) {",
-                  "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
-                  "}",
-                  "const parsedResponse = pm.response.json();",
-                  "pm.collectionVariables.set('client_token', parsedResponse.access_token);",
-                  "for (const key of ['service_id', 'device_id', 'expected_total_kopecks', 'order_id']) pm.collectionVariables.unset(key);"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "02. Вход мастера — сохранить JWT",
+          "name": "02. Вход мастера",
           "request": {
             "method": "POST",
             "header": [
@@ -137,7 +118,6 @@
               }
             ],
             "url": "{{base_url}}/login",
-            "description": "Учётная запись должна иметь роль technician.",
             "auth": {
               "type": "noauth"
             },
@@ -151,34 +131,20 @@
               }
             }
           },
-          "response": [],
           "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.unset('master_token');"
-                ]
-              }
-            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code !== 200) {",
-                  "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
-                  "}",
-                  "const parsedResponse = pm.response.json();",
-                  "pm.collectionVariables.set('master_token', parsedResponse.access_token);"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
                 ]
               }
             }
           ]
         },
         {
-          "name": "03. Мой профиль — 200",
+          "name": "03. Клиент · Мой профиль — 200",
           "request": {
             "method": "GET",
             "header": [
@@ -188,28 +154,25 @@
               }
             ],
             "url": "{{base_url}}/users/me",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
             }
-          },
-          "response": []
+          }
         }
       ]
     },
     {
       "name": "02. Каталог и новое устройство",
-      "description": "Созданные устройства остаются в БД. Чистка не требуется.",
       "item": [
         {
-          "name": "04. Каталог — выбрать первую активную услугу",
+          "name": "04. Клиент · Каталог — выбрать первую активную услугу",
           "request": {
             "method": "GET",
             "header": [
@@ -219,19 +182,17 @@
               }
             ],
             "url": "{{base_url}}/services?limit=100",
-            "description": "Читает существующий каталог. Не создаёт и не изменяет услуги.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
@@ -250,7 +211,7 @@
           ]
         },
         {
-          "name": "05. Создать устройство — 201",
+          "name": "05. Клиент · Создать устройство — 201",
           "request": {
             "method": "POST",
             "header": [
@@ -264,13 +225,12 @@
               }
             ],
             "url": "{{base_url}}/devices",
-            "description": "Каждый прогон получает своё новое устройство. Серийный номер null допустим и не вызывает конфликт повторного номера.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -285,7 +245,6 @@
               }
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
@@ -303,7 +262,7 @@
           ]
         },
         {
-          "name": "06. Изменить устройство — 200",
+          "name": "06. Клиент · Изменить устройство — 200",
           "request": {
             "method": "PATCH",
             "header": [
@@ -317,13 +276,12 @@
               }
             ],
             "url": "{{base_url}}/devices/{{device_id}}",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -337,11 +295,10 @@
                 }
               }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "07. Прочитать устройство — 200",
+          "name": "07. Клиент · Прочитать устройство — 200",
           "request": {
             "method": "GET",
             "header": [
@@ -351,28 +308,25 @@
               }
             ],
             "url": "{{base_url}}/devices/{{device_id}}",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
             }
-          },
-          "response": []
+          }
         }
       ]
     },
     {
       "name": "03. Расчёт и новая заявка",
-      "description": "ID и ожидаемый итог подставляются из ответов предыдущих шагов.",
       "item": [
         {
-          "name": "08. Рассчитать стоимость — сохранить итог",
+          "name": "08. Клиент · Рассчитать стоимость — сохранить итог",
           "request": {
             "method": "POST",
             "header": [
@@ -386,13 +340,12 @@
               }
             ],
             "url": "{{base_url}}/estimates",
-            "description": "Сохраняет весь фактический ответ, включая версии и цены. Пример ответа иллюстративный.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -407,56 +360,6 @@
               }
             }
           },
-          "response": [
-            {
-              "name": "Образец ответа (иллюстрация, не результат запуска)",
-              "originalRequest": {
-                "method": "POST",
-                "header": [
-                  {
-                    "key": "Accept",
-                    "value": "application/json"
-                  },
-                  {
-                    "key": "Content-Type",
-                    "value": "application/json"
-                  }
-                ],
-                "url": "{{base_url}}/estimates",
-                "description": "Сохраняет весь фактический ответ, включая версии и цены. Пример ответа иллюстративный.",
-                "auth": {
-                  "type": "bearer",
-                  "bearer": [
-                    {
-                      "key": "token",
-                      "value": "{{client_token}}",
-                      "type": "string"
-                    }
-                  ]
-                },
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"service_ids\": [{{service_id}}]\n}",
-                  "options": {
-                    "raw": {
-                      "language": "json"
-                    }
-                  }
-                }
-              },
-              "status": "OK",
-              "code": 200,
-              "_postman_previewlanguage": "json",
-              "header": [
-                {
-                  "key": "Content-Type",
-                  "value": "application/json"
-                }
-              ],
-              "cookie": [],
-              "body": "{\n  \"lines\": [\n    {\n      \"service_id\": 1,\n      \"price_kopecks\": 50000,\n      \"version\": 1\n    }\n  ],\n  \"total_kopecks\": 50000,\n  \"subtotal_kopecks\": 50000,\n  \"promo_code\": null,\n  \"discount_kopecks\": 0\n}"
-            }
-          ],
           "event": [
             {
               "listen": "test",
@@ -474,7 +377,7 @@
           ]
         },
         {
-          "name": "09. Создать заявку — 201",
+          "name": "09. Клиент · Создать заявку — 201",
           "request": {
             "method": "POST",
             "header": [
@@ -488,13 +391,12 @@
               }
             ],
             "url": "{{base_url}}/orders",
-            "description": "Использует ID устройства и услуги и итог предыдущего расчёта. При изменении итога повторите расчёт и создание заявки.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -509,7 +411,6 @@
               }
             }
           },
-          "response": [],
           "event": [
             {
               "listen": "test",
@@ -527,7 +428,7 @@
           ]
         },
         {
-          "name": "10. Изменить описание — 200",
+          "name": "10. Клиент · Изменить описание — 200",
           "request": {
             "method": "PATCH",
             "header": [
@@ -541,13 +442,12 @@
               }
             ],
             "url": "{{base_url}}/orders/{{order_id}}",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -561,11 +461,10 @@
                 }
               }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "11. Прочитать заявку — 200",
+          "name": "11. Клиент · Прочитать заявку — 200",
           "request": {
             "method": "GET",
             "header": [
@@ -575,28 +474,25 @@
               }
             ],
             "url": "{{base_url}}/orders/{{order_id}}",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
             }
-          },
-          "response": []
+          }
         }
       ]
     },
     {
       "name": "04. Работа мастера и история",
-      "description": "Статусы проходятся по порядку. Для ещё одного прогона начните с папки 01: новая заявка получит другой ID.",
       "item": [
         {
-          "name": "12. Статус diagnostics — 200",
+          "name": "12. Мастер · Статус diagnostics — 200",
           "request": {
             "method": "PATCH",
             "header": [
@@ -610,13 +506,12 @@
               }
             ],
             "url": "{{base_url}}/orders/{{order_id}}/status",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{master_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -630,11 +525,10 @@
                 }
               }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "13. Статус in_progress — 200",
+          "name": "13. Мастер · Статус in_progress — 200",
           "request": {
             "method": "PATCH",
             "header": [
@@ -648,13 +542,12 @@
               }
             ],
             "url": "{{base_url}}/orders/{{order_id}}/status",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{master_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -668,11 +561,10 @@
                 }
               }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "14. Статус ready — 200",
+          "name": "14. Мастер · Статус ready — 200",
           "request": {
             "method": "PATCH",
             "header": [
@@ -686,13 +578,12 @@
               }
             ],
             "url": "{{base_url}}/orders/{{order_id}}/status",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{master_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -706,11 +597,10 @@
                 }
               }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "15. Статус completed — 200",
+          "name": "15. Мастер · Статус completed — 200",
           "request": {
             "method": "PATCH",
             "header": [
@@ -724,13 +614,12 @@
               }
             ],
             "url": "{{base_url}}/orders/{{order_id}}/status",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{master_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -744,11 +633,10 @@
                 }
               }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "16. История заявки — 200",
+          "name": "16. Клиент · История заявки — 200",
           "request": {
             "method": "GET",
             "header": [
@@ -758,22 +646,20 @@
               }
             ],
             "url": "{{base_url}}/orders/{{order_id}}/history",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "17. Мои завершённые заявки — 200",
+          "name": "17. Клиент · Мои завершённые заявки — 200",
           "request": {
             "method": "GET",
             "header": [
@@ -783,25 +669,22 @@
               }
             ],
             "url": "{{base_url}}/orders?status=completed&limit=100",
-            "description": "",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
             }
-          },
-          "response": []
+          }
         }
       ]
     },
     {
       "name": "05. Ожидаемые отказы",
-      "description": "Коды ошибок проверяйте глазами по указанному ожидаемому результату.",
       "item": [
         {
           "name": "18. Без JWT — ожидается 401",
@@ -814,15 +697,13 @@
               }
             ],
             "url": "{{base_url}}/users/me",
-            "description": "401 в этом запросе означает ожидаемый отказ в доступе.",
             "auth": {
               "type": "noauth"
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "19. Клиент меняет каталог — ожидается 403",
+          "name": "19. Клиент · Клиент меняет каталог — ожидается 403",
           "request": {
             "method": "POST",
             "header": [
@@ -836,13 +717,12 @@
               }
             ],
             "url": "{{base_url}}/services",
-            "description": "403 — ожидаемый результат. При правильной проверке прав запись не создаётся.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -856,11 +736,10 @@
                 }
               }
             }
-          },
-          "response": []
+          }
         },
         {
-          "name": "20. Неверный тип устройства — ожидается 422",
+          "name": "20. Клиент · Неверный тип устройства — ожидается 422",
           "request": {
             "method": "POST",
             "header": [
@@ -874,13 +753,12 @@
               }
             ],
             "url": "{{base_url}}/devices",
-            "description": "422 — ожидаемый результат. Некорректное устройство не сохраняется.",
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{client_token}}",
+                  "value": "",
                   "type": "string"
                 }
               ]
@@ -894,8 +772,7 @@
                 }
               }
             }
-          },
-          "response": []
+          }
         }
       ]
     }

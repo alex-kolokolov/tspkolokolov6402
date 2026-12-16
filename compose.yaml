@@ -5,9 +5,12 @@ x-python: &python
   pull_policy: never
 
 x-jwt: &jwt
-  JWT_SECRET_KEY: ${JWT_SECRET_KEY:-repair-shop-local-demo-only-please-change}
+  JWT_SECRET_KEY: ${JWT_SECRET_KEY:-repair-shop-local-demo}
   JWT_ISSUER: ${JWT_ISSUER:-repair-shop-api}
   JWT_AUDIENCE: ${JWT_AUDIENCE:-repair-shop-clients}
+
+x-database: &database
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-repair_app}:${POSTGRES_PASSWORD:-repair_lab_password}@db:5432/${POSTGRES_DB:-repair_shop}
 
 x-amqp: &amqp
   RABBITMQ_URL: amqp://${RABBITMQ_USER:-repair_app}:${RABBITMQ_PASSWORD:-repair_lab_password}@rabbitmq/
@@ -51,6 +54,9 @@ services:
     command: python -m repair_shop.pricing
     environment:
       PRICING_GRPC_ADDRESS: 0.0.0.0:50051
+      <<: *database
+    depends_on:
+      db: {condition: service_healthy}
     healthcheck:
       test: ["CMD", "python", "-c", "import grpc; grpc.channel_ready_future(grpc.insecure_channel('localhost:50051')).result(3)"]
       interval: 5s
@@ -62,9 +68,8 @@ services:
     build: .
     command: ["sh", "-ec", "python -m alembic upgrade head && python -m repair_shop seed && exec python -m uvicorn repair_shop.api.app:app --host 0.0.0.0 --port 8000"]
     environment:
-      <<: [*jwt, *amqp]
+      <<: [*jwt, *amqp, *database]
       JWT_ACCESS_TOKEN_MINUTES: ${JWT_ACCESS_TOKEN_MINUTES:-30}
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-repair_app}:${POSTGRES_PASSWORD:-repair_lab_password}@db:5432/${POSTGRES_DB:-repair_shop}
       PRICING_GRPC_ADDRESS: pricing:50051
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
@@ -93,26 +98,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
-
-  client: &notification-client
-    <<: *python
-    command: python -m repair_shop.notifications.client
-    environment:
-      API_URL: http://api:8000
-      NOTIFICATION_WS_URL: ws://notifications:8001/ws
-      CLIENT_EMAIL: ${CLIENT_EMAIL:-master@demo.local}
-      CLIENT_PASSWORD: ${CLIENT_PASSWORD:-DemoPassword123!}
-    depends_on:
-      api: {condition: service_healthy}
-      notifications: {condition: service_healthy}
-
-  owner-client:
-    <<: *notification-client
-    environment:
-      API_URL: http://api:8000
-      NOTIFICATION_WS_URL: ws://notifications:8001/ws
-      CLIENT_EMAIL: ${OWNER_CLIENT_EMAIL:-client@demo.local}
-      CLIENT_PASSWORD: ${OWNER_CLIENT_PASSWORD:-DemoPassword123!}
 
 volumes:
   postgres_data:

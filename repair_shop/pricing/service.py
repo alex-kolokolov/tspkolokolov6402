@@ -1,55 +1,51 @@
 import logging
 
 import grpc
+from sqlalchemy.exc import OperationalError
 
-from repair_shop.errors import ValidationError
+from repair_shop.contracts import REQUEST_ID_METADATA, pricing_pb2, pricing_pb2_grpc
+from repair_shop.contracts.pricing import MAX_ESTIMATE_SERVICES, MAX_PROMO_CODE_LENGTH
+from repair_shop.data.db import Database
+from repair_shop.errors import ConflictError, NotFoundError, ValidationError
 
-from repair_shop.contracts import (
-    REQUEST_ID_METADATA,
-    pricing_pb2,
-    pricing_pb2_grpc,
-)
-from repair_shop.contracts.pricing import (
-    MAX_ESTIMATE_SERVICES,
-    MAX_PROMO_CODE_LENGTH,
-    EstimateLine,
-    PromoRule,
-)
-from .quote import calculate_quote
+from .quote import quote_from_catalog
 
 logger = logging.getLogger("pricing")
 
 
 class PricingService(pricing_pb2_grpc.PricingServiceServicer):
+    def __init__(self, db: Database):
+        self.db = db
+
     async def CalculateEstimate(
         self,
         request: pricing_pb2.CalculateEstimateRequest,
         context: grpc.aio.ServicerContext,
     ) -> pricing_pb2.CalculateEstimateResponse:
         request_id = dict(context.invocation_metadata()).get(REQUEST_ID_METADATA, "-")
-        if len(request.lines) > MAX_ESTIMATE_SERVICES:
+        ids = list(request.service_ids)
+        if not 1 <= len(ids) <= MAX_ESTIMATE_SERVICES:
             await context.abort(
                 grpc.StatusCode.INVALID_ARGUMENT,
                 f"Укажите от 1 до {MAX_ESTIMATE_SERVICES} услуг.",
             )
-        promo = request.promo if request.HasField("promo") else None
+        code = request.promo_code if request.HasField("promo_code") else None
+        if code is not None and len(code) > MAX_PROMO_CODE_LENGTH:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Слишком длинный промокод.")
         logger.info(
-            "CalculateEstimate request_id=%r service_ids=%s promo_code=%r discount_percent=%s",
-            request_id,
-            [line.service_id for line in request.lines],
-            promo.code[:MAX_PROMO_CODE_LENGTH] if promo is not None else None,
-            promo.discount_percent if promo is not None else None,
+            "CalculateEstimate request_id=%s service_ids=%s promo_code=%r", request_id, ids, code
         )
-
         try:
-            lines = tuple(
-                EstimateLine(line.service_id, line.price_kopecks, line.version)
-                for line in request.lines
-            )
-            rule = PromoRule(promo.code, promo.discount_percent) if promo is not None else None
-            estimate = calculate_quote(lines, rule)
+            async with self.db.transaction() as session:
+                estimate = await quote_from_catalog(session, ids, code)
         except ValidationError as exc:
             await context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
+        except NotFoundError as exc:
+            await context.abort(grpc.StatusCode.NOT_FOUND, str(exc))
+        except ConflictError as exc:
+            await context.abort(grpc.StatusCode.FAILED_PRECONDITION, str(exc))
+        except OperationalError:
+            await context.abort(grpc.StatusCode.UNAVAILABLE, "Каталог услуг недоступен.")
 
         logger.info(
             "CalculateEstimate request_id=%r subtotal_kopecks=%d discount_kopecks=%d total_kopecks=%d",
