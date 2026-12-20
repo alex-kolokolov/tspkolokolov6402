@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Repair Shop — ЛР №2",
+    "name": "Repair Shop (ЛР 2)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -52,10 +52,10 @@
   ],
   "item": [
     {
-      "name": "01. Вход постоянных пользователей",
+      "name": "Вход и профиль",
       "item": [
         {
-          "name": "01. Вход клиента",
+          "name": "Вход клиента",
           "request": {
             "method": "POST",
             "header": [
@@ -104,7 +104,7 @@
           ]
         },
         {
-          "name": "02. Вход мастера",
+          "name": "Вход мастера",
           "request": {
             "method": "POST",
             "header": [
@@ -144,7 +144,7 @@
           ]
         },
         {
-          "name": "03. Клиент · Мой профиль — 200",
+          "name": "Профиль клиента",
           "request": {
             "method": "GET",
             "header": [
@@ -169,10 +169,10 @@
       ]
     },
     {
-      "name": "02. Каталог и новое устройство",
+      "name": "Услуги и устройства",
       "item": [
         {
-          "name": "04. Клиент · Каталог — выбрать первую активную услугу",
+          "name": "Клиент выбирает услугу",
           "request": {
             "method": "GET",
             "header": [
@@ -200,10 +200,10 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code !== 200) {",
-                  "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
+                  "    throw new Error('HTTP ' + pm.response.code);",
                   "}",
                   "const parsedResponse = pm.response.json();",
-                  "if (!Array.isArray(parsedResponse) || parsedResponse.length === 0) throw new Error('Нужна хотя бы одна активная услуга: подготовьте каталог один раз.');",
+                  "if (!Array.isArray(parsedResponse) || parsedResponse.length === 0) throw new Error('Нет активных услуг');",
                   "pm.collectionVariables.set('service_id', parsedResponse[0].id);"
                 ]
               }
@@ -211,7 +211,7 @@
           ]
         },
         {
-          "name": "05. Клиент · Создать устройство — 201",
+          "name": "Клиент добавляет устройство",
           "request": {
             "method": "POST",
             "header": [
@@ -237,7 +237,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Samsung\",\n  \"model\": \"Postman demo phone\",\n  \"serial_number\": null\n}",
+              "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Samsung\",\n  \"model\": \"Galaxy A34\",\n  \"serial_number\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -252,7 +252,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code !== 201) {",
-                  "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
+                  "    throw new Error('HTTP ' + pm.response.code);",
                   "}",
                   "const parsedResponse = pm.response.json();",
                   "pm.collectionVariables.set('device_id', parsedResponse.id);"
@@ -262,7 +262,7 @@
           ]
         },
         {
-          "name": "06. Клиент · Изменить устройство — 200",
+          "name": "Клиент меняет модель",
           "request": {
             "method": "PATCH",
             "header": [
@@ -288,7 +288,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"model\": \"Postman demo phone updated\"\n}",
+              "raw": "{\n  \"model\": \"Galaxy A54\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -298,7 +298,7 @@
           }
         },
         {
-          "name": "07. Клиент · Прочитать устройство — 200",
+          "name": "Клиент смотрит данные устройства",
           "request": {
             "method": "GET",
             "header": [
@@ -323,10 +323,10 @@
       ]
     },
     {
-      "name": "03. Расчёт и новая заявка",
+      "name": "Смета и заявка",
       "item": [
         {
-          "name": "08. Клиент · Рассчитать стоимость — сохранить итог",
+          "name": "Клиент получает смету",
           "request": {
             "method": "POST",
             "header": [
@@ -367,7 +367,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code !== 200) {",
-                  "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
+                  "    throw new Error('HTTP ' + pm.response.code);",
                   "}",
                   "const parsedResponse = pm.response.json();",
                   "pm.collectionVariables.set('expected_total_kopecks', parsedResponse.total_kopecks);"
@@ -377,7 +377,7 @@
           ]
         },
         {
-          "name": "09. Клиент · Создать заявку — 201",
+          "name": "Клиент создаёт заявку",
           "request": {
             "method": "POST",
             "header": [
@@ -418,7 +418,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "if (pm.response.code !== 201) {",
-                  "    throw new Error('Неожиданный HTTP-код: ' + pm.response.code + '. Проверьте ответ перед следующим шагом.');",
+                  "    throw new Error('HTTP ' + pm.response.code);",
                   "}",
                   "const parsedResponse = pm.response.json();",
                   "pm.collectionVariables.set('order_id', parsedResponse.id);"
@@ -428,7 +428,7 @@
           ]
         },
         {
-          "name": "10. Клиент · Изменить описание — 200",
+          "name": "Клиент меняет описание",
           "request": {
             "method": "PATCH",
             "header": [
@@ -464,7 +464,7 @@
           }
         },
         {
-          "name": "11. Клиент · Прочитать заявку — 200",
+          "name": "Клиент открывает заявку",
           "request": {
             "method": "GET",
             "header": [
@@ -489,10 +489,10 @@
       ]
     },
     {
-      "name": "04. Работа мастера и история",
+      "name": "Статусы и история заявки",
       "item": [
         {
-          "name": "12. Мастер · Статус diagnostics — 200",
+          "name": "Мастер начинает диагностику",
           "request": {
             "method": "PATCH",
             "header": [
@@ -518,7 +518,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"to_status\": \"diagnostics\",\n  \"comment\": \"Демонстрация через Postman\"\n}",
+              "raw": "{\n  \"to_status\": \"diagnostics\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -528,7 +528,7 @@
           }
         },
         {
-          "name": "13. Мастер · Статус in_progress — 200",
+          "name": "Мастер начинает ремонт",
           "request": {
             "method": "PATCH",
             "header": [
@@ -554,7 +554,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"to_status\": \"in_progress\",\n  \"comment\": \"Демонстрация через Postman\"\n}",
+              "raw": "{\n  \"to_status\": \"in_progress\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -564,7 +564,7 @@
           }
         },
         {
-          "name": "14. Мастер · Статус ready — 200",
+          "name": "Мастер отмечает готовность",
           "request": {
             "method": "PATCH",
             "header": [
@@ -590,7 +590,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"to_status\": \"ready\",\n  \"comment\": \"Демонстрация через Postman\"\n}",
+              "raw": "{\n  \"to_status\": \"ready\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -600,7 +600,7 @@
           }
         },
         {
-          "name": "15. Мастер · Статус completed — 200",
+          "name": "Мастер закрывает заявку",
           "request": {
             "method": "PATCH",
             "header": [
@@ -626,7 +626,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"to_status\": \"completed\",\n  \"comment\": \"Демонстрация через Postman\"\n}",
+              "raw": "{\n  \"to_status\": \"completed\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -636,7 +636,7 @@
           }
         },
         {
-          "name": "16. Клиент · История заявки — 200",
+          "name": "Клиент смотрит историю заявки",
           "request": {
             "method": "GET",
             "header": [
@@ -659,7 +659,7 @@
           }
         },
         {
-          "name": "17. Клиент · Мои завершённые заявки — 200",
+          "name": "Завершённые заявки клиента",
           "request": {
             "method": "GET",
             "header": [
@@ -684,10 +684,10 @@
       ]
     },
     {
-      "name": "05. Ожидаемые отказы",
+      "name": "Ошибки",
       "item": [
         {
-          "name": "18. Без JWT — ожидается 401",
+          "name": "Профиль без токена (401)",
           "request": {
             "method": "GET",
             "header": [
@@ -703,7 +703,7 @@
           }
         },
         {
-          "name": "19. Клиент · Клиент меняет каталог — ожидается 403",
+          "name": "Клиент добавляет услугу (403)",
           "request": {
             "method": "POST",
             "header": [
@@ -729,7 +729,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Запрещённая услуга\",\n  \"description\": \"Клиент не вправе создавать услуги\",\n  \"price_kopecks\": 100\n}",
+              "raw": "{\n  \"name\": \"Замена экрана\",\n  \"description\": \"Замена дисплея телефона\",\n  \"price_kopecks\": 100\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -739,7 +739,7 @@
           }
         },
         {
-          "name": "20. Клиент · Неверный тип устройства — ожидается 422",
+          "name": "Неверный тип устройства у клиента (422)",
           "request": {
             "method": "POST",
             "header": [
@@ -765,7 +765,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"device_type\": \"unknown\",\n  \"manufacturer\": \"Samsung\",\n  \"model\": \"Invalid example\"\n}",
+              "raw": "{\n  \"device_type\": \"unknown\",\n  \"manufacturer\": \"Samsung\",\n  \"model\": \"Galaxy A34\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

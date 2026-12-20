@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Repair Shop — ЛР №5. Создание и принятие заявки",
+    "name": "Repair Shop (ЛР 5)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -107,7 +107,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 5\"\n}"
+              "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Samsung\",\n  \"model\": \"Galaxy A54\"\n}"
             },
             "url": "{{base_url}}/devices"
           },
@@ -220,7 +220,7 @@
                   "    pm.execution.setNextRequest(null);",
                   "} else {",
                   "    const data = pm.response.json();",
-                  "    pm.test(\"Заявка получила статус new\", () => pm.expect(data.status).to.eql(\"new\"));",
+                  "    pm.test(\"Статус new\", () => pm.expect(data.status).to.eql(\"new\"));",
                   "    pm.collectionVariables.set(\"order_id\", data.id);",
                   "}"
                 ]
@@ -275,7 +275,7 @@
       },
       "item": [
         {
-          "name": "Открыть новую заявку",
+          "name": "Открыть заявку",
           "request": {
             "method": "GET",
             "url": "{{base_url}}/orders/{{order_id}}"
@@ -294,7 +294,7 @@
           ]
         },
         {
-          "name": "Принять в диагностику",
+          "name": "Начать диагностику",
           "request": {
             "method": "PATCH",
             "header": [
@@ -305,7 +305,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"to_status\": \"diagnostics\",\n  \"comment\": \"Заявка принята мастером\"\n}"
+              "raw": "{\n  \"to_status\": \"diagnostics\"\n}"
             },
             "url": "{{base_url}}/orders/{{order_id}}/status"
           },
@@ -320,7 +320,7 @@
                   "    pm.execution.setNextRequest(null);",
                   "} else {",
                   "    const data = pm.response.json();",
-                  "    pm.test(\"Статус изменился на diagnostics\", () => pm.expect(data.status).to.eql(\"diagnostics\"));",
+                  "    pm.test(\"Статус diagnostics\", () => pm.expect(data.status).to.eql(\"diagnostics\"));",
                   "}"
                 ]
               }

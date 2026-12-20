@@ -1,11 +1,11 @@
 {
   "info": {
-    "name": "Repair Shop — ЛР №3",
+    "name": "Repair Shop (ЛР 3)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "POST /login · клиент",
+      "name": "Вход клиента",
       "event": [
         {
           "listen": "prerequest",
@@ -60,7 +60,7 @@
       }
     },
     {
-      "name": "POST /login · мастер",
+      "name": "Вход мастера",
       "event": [
         {
           "listen": "test",
@@ -104,7 +104,7 @@
       }
     },
     {
-      "name": "POST /login · администратор",
+      "name": "Вход администратора",
       "event": [
         {
           "listen": "test",
@@ -148,7 +148,7 @@
       }
     },
     {
-      "name": "Клиент · GET /services · каталог",
+      "name": "Клиент выбирает две услуги",
       "event": [
         {
           "listen": "test",
@@ -197,7 +197,7 @@
       }
     },
     {
-      "name": "Клиент · GET /promocodes",
+      "name": "Клиент запрашивает промокоды (403)",
       "event": [
         {
           "listen": "test",
@@ -234,7 +234,7 @@
       }
     },
     {
-      "name": "Администратор · POST /promocodes",
+      "name": "Администратор создаёт промокод",
       "event": [
         {
           "listen": "test",
@@ -285,7 +285,7 @@
       }
     },
     {
-      "name": "Администратор · GET /promocodes · активный код",
+      "name": "Администратор проверяет активный промокод",
       "event": [
         {
           "listen": "test",
@@ -328,7 +328,7 @@
       }
     },
     {
-      "name": "Администратор · POST /promocodes · дубликат",
+      "name": "Администратор создаёт дубликат (409)",
       "event": [
         {
           "listen": "test",
@@ -379,7 +379,7 @@
       }
     },
     {
-      "name": "Клиент · POST /estimates · без промокода",
+      "name": "Смета клиента без промокода",
       "event": [
         {
           "listen": "test",
@@ -434,7 +434,7 @@
       }
     },
     {
-      "name": "Клиент · POST /estimates · с промокодом",
+      "name": "Смета клиента с промокодом",
       "event": [
         {
           "listen": "test",
@@ -493,7 +493,7 @@
       }
     },
     {
-      "name": "Клиент · POST /devices · устройство заявки",
+      "name": "Клиент добавляет устройство",
       "event": [
         {
           "listen": "test",
@@ -537,7 +537,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 3\"\n}",
+          "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Samsung\",\n  \"model\": \"Galaxy A54\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -547,7 +547,7 @@
       }
     },
     {
-      "name": "Клиент · POST /devices · второе устройство",
+      "name": "Клиент добавляет второе устройство",
       "event": [
         {
           "listen": "test",
@@ -591,7 +591,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Lab 3\"\n}",
+          "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Samsung\",\n  \"model\": \"Galaxy A34\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -601,7 +601,7 @@
       }
     },
     {
-      "name": "Клиент · POST /orders · неверная сумма",
+      "name": "Заявка клиента с неверной суммой (409)",
       "event": [
         {
           "listen": "test",
@@ -642,7 +642,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"device_id\": {{device_id}},\n  \"problem_description\": \"The device does not charge\",\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{wrong_total_kopecks}}\n}",
+          "raw": "{\n  \"device_id\": {{device_id}},\n  \"problem_description\": \"Телефон не заряжается\",\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{wrong_total_kopecks}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -652,7 +652,7 @@
       }
     },
     {
-      "name": "Клиент · POST /orders",
+      "name": "Клиент создаёт заявку",
       "event": [
         {
           "listen": "test",
@@ -699,7 +699,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"device_id\": {{device_id}},\n  \"problem_description\": \"The device does not charge\",\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{expected_total_kopecks}}\n}",
+          "raw": "{\n  \"device_id\": {{device_id}},\n  \"problem_description\": \"Телефон не заряжается\",\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{expected_total_kopecks}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -709,7 +709,7 @@
       }
     },
     {
-      "name": "Клиент · GET /orders/{id}",
+      "name": "Клиент открывает заявку",
       "event": [
         {
           "listen": "test",
@@ -747,7 +747,7 @@
       }
     },
     {
-      "name": "Мастер · PATCH /orders/{id}/status · диагностика",
+      "name": "Мастер начинает диагностику",
       "event": [
         {
           "listen": "test",
@@ -800,7 +800,7 @@
       }
     },
     {
-      "name": "Мастер · POST /estimates · уточнение услуг",
+      "name": "Мастер пересчитывает смету",
       "event": [
         {
           "listen": "test",
@@ -854,7 +854,7 @@
       }
     },
     {
-      "name": "Мастер · PUT /orders/{id}/services",
+      "name": "Мастер меняет список услуг",
       "event": [
         {
           "listen": "test",
@@ -911,7 +911,7 @@
       }
     },
     {
-      "name": "Администратор · DELETE /promocodes/{code}",
+      "name": "Администратор отключает промокод",
       "event": [
         {
           "listen": "test",
@@ -949,7 +949,7 @@
       }
     },
     {
-      "name": "Администратор · GET /promocodes · отключённый код",
+      "name": "Администратор проверяет список промокодов",
       "event": [
         {
           "listen": "test",
@@ -992,7 +992,7 @@
       }
     },
     {
-      "name": "Клиент · POST /estimates · отключённый код",
+      "name": "Клиент применяет отключённый промокод (422)",
       "event": [
         {
           "listen": "test",
@@ -1043,7 +1043,7 @@
       }
     },
     {
-      "name": "Клиент · POST /orders · устаревший расчёт",
+      "name": "Заявка клиента по старой смете (409)",
       "event": [
         {
           "listen": "test",
@@ -1084,7 +1084,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"device_id\": {{second_device_id}},\n  \"problem_description\": \"The device does not charge\",\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{expected_total_kopecks}}\n}",
+          "raw": "{\n  \"device_id\": {{second_device_id}},\n  \"problem_description\": \"Телефон не заряжается\",\n  \"service_ids\": {{service_ids}},\n  \"promo_code\": \"{{promo_code}}\",\n  \"expected_total_kopecks\": {{expected_total_kopecks}}\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -1094,7 +1094,7 @@
       }
     },
     {
-      "name": "Клиент · GET /orders/{id} · после отключения",
+      "name": "Заявка клиента после отключения промокода",
       "event": [
         {
           "listen": "test",

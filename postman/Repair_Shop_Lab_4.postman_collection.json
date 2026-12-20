@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Repair Shop — ЛР №4",
+    "name": "Repair Shop (ЛР 4)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -43,7 +43,7 @@
   ],
   "item": [
     {
-      "name": "Войти как клиент",
+      "name": "Вход клиента",
       "request": {
         "method": "POST",
         "auth": {
@@ -96,7 +96,7 @@
       ]
     },
     {
-      "name": "Клиент · Зарегистрировать устройство",
+      "name": "Клиент добавляет устройство",
       "request": {
         "method": "POST",
         "auth": {
@@ -117,7 +117,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Demo\",\n  \"model\": \"Postman Lab 4\"\n}",
+          "raw": "{\n  \"device_type\": \"phone\",\n  \"manufacturer\": \"Samsung\",\n  \"model\": \"Galaxy A54\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -153,7 +153,7 @@
       ]
     },
     {
-      "name": "Клиент · Выбрать услугу из каталога",
+      "name": "Клиент выбирает услугу",
       "request": {
         "method": "GET",
         "auth": {
@@ -201,7 +201,7 @@
       ]
     },
     {
-      "name": "Клиент · Получить смету",
+      "name": "Клиент получает смету",
       "request": {
         "method": "POST",
         "auth": {
@@ -258,7 +258,7 @@
       ]
     },
     {
-      "name": "Клиент · Создать заявку и уведомить мастера",
+      "name": "Клиент создаёт заявку",
       "request": {
         "method": "POST",
         "auth": {
@@ -307,7 +307,7 @@
               "    pm.execution.setNextRequest(null);",
               "} else {",
               "    const data = pm.response.json();",
-              "    pm.test(\"Заявка получила статус new\", () => pm.expect(data.status).to.eql(\"new\"));",
+              "    pm.test(\"Статус new\", () => pm.expect(data.status).to.eql(\"new\"));",
               "    pm.collectionVariables.set(\"order_id\", data.id);",
               "}"
             ]
@@ -316,7 +316,7 @@
       ]
     },
     {
-      "name": "Войти как мастер",
+      "name": "Вход мастера",
       "request": {
         "method": "POST",
         "auth": {
@@ -360,7 +360,7 @@
       ]
     },
     {
-      "name": "Мастер · Перевести заявку в диагностику и уведомить владельца",
+      "name": "Мастер начинает диагностику",
       "request": {
         "method": "PATCH",
         "auth": {
@@ -411,7 +411,7 @@
               "    pm.execution.setNextRequest(null);",
               "} else {",
               "    const data = pm.response.json();",
-              "    pm.test(\"Статус изменился на diagnostics\", () => pm.expect(data.status).to.eql(\"diagnostics\"));",
+              "    pm.test(\"Статус diagnostics\", () => pm.expect(data.status).to.eql(\"diagnostics\"));",
               "}"
             ]
           }

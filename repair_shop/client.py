@@ -70,7 +70,7 @@ def main():
     interactive = parser.parse_args().interactive
     while True:
         try:
-            listen(*credentials(intersactive))
+            listen(*credentials(interactive))
         except HTTPError as exc:
             if exc.code != 401:
                 raise
